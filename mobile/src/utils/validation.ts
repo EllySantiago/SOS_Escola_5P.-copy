@@ -27,8 +27,8 @@ export function validarSenha(senha: string): string | undefined {
   return undefined;
 }
 
-function validarNome(nome: string, mensagem: string): string | undefined {
-  return nome.trim() ? undefined : mensagem;
+function validarNome(nome: string, mensagem: string, minimo = 1): string | undefined {
+  return nome.trim().length >= minimo ? undefined : mensagem;
 }
 
 function semUndefined<K extends string>(errors: FormErrors<K>): FormErrors<K> {
@@ -71,7 +71,7 @@ export type GestorErrors = FormErrors<'nome' | 'email' | 'senha'>;
 
 export function validarGestor(input: { nome: string; email: string; senha: string }): GestorErrors {
   return semUndefined<'nome' | 'email' | 'senha'>({
-    nome: validarNome(input.nome, 'Nome obrigatório'),
+    nome: validarNome(input.nome, 'Nome deve ter no mínimo 2 caracteres', 2),
     email: validarEmail(input.email),
     senha: validarSenha(input.senha),
   });

@@ -32,13 +32,13 @@ async function autenticar(email: string | undefined, senha: string | undefined):
   return response.data.user;
 }
 
-function novaDenuncia(protocolo: string): Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt' | 'protocolo' | 'situacao'> {
+function novaDenuncia(identificadorUnico: string): Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt' | 'protocolo' | 'situacao'> {
   return {
     tipoDenuncia: 'Buraco na Via',
     identificacao: false,
     nomeDenunciante: 'Não deve ser exposto',
     bairroOcorrencia: 'Boa Viagem',
-    descricaoOcorrencia: `MOBILE_INTEGRATION_${protocolo}`,
+    descricaoOcorrencia: `MOBILE_INTEGRATION_${identificadorUnico}`,
     dataOcorrencia: new Date().toISOString().slice(0, 10),
     imagens: [],
   };
@@ -96,25 +96,26 @@ describe('Integração dos serviços Mobile com o Backend real', () => {
 
   it('cria denúncia anônima e recebe a resposta anonimizada do Backend', async () => {
     await autenticar(emailDenunciante, senhaDenunciante);
-    const protocolo = `MOB-${identificador()}`;
-    const response = await denunciasAPI.create(novaDenuncia(protocolo));
+    const identificadorUnico = identificador();
+    const response = await denunciasAPI.create(novaDenuncia(identificadorUnico));
 
     expect(response.success).toBe(true);
     expect(response.data).toMatchObject({
-      protocolo,
       identificacao: false,
       nomeDenunciante: 'Anônimo',
       descricaoOcorrencia: expect.stringContaining('MOBILE_INTEGRATION_'),
+      situacao: 'Em Andamento',
     });
+    expect(response.data?.protocolo).toMatch(/^SOS-\d{4}-[A-Z0-9]+$/);
     expect(response.data).not.toHaveProperty('userId');
     denunciasCriadas.push(response.data!.id);
   });
 
   it('lista as próprias denúncias usando filtros múltiplos de tipo e bairro', async () => {
     const user = await autenticar(emailDenunciante, senhaDenunciante);
-    const protocolo = `MOB-${identificador()}`;
-    const created = await denunciasAPI.create(novaDenuncia(protocolo));
+    const created = await denunciasAPI.create(novaDenuncia(identificador()));
     expect(created.success).toBe(true);
+    const protocoloServidor = created.data!.protocolo;
     denunciasCriadas.push(created.data!.id);
 
     const response = await denunciasAPI.listarMinhas(1, 50, {
@@ -124,7 +125,7 @@ describe('Integração dos serviços Mobile com o Backend real', () => {
     });
 
     expect(response.success).toBe(true);
-    expect(response.data?.data.some((item) => item.protocolo === protocolo)).toBe(true);
+    expect(response.data?.data.some((item) => item.protocolo === protocoloServidor)).toBe(true);
     expect(response.data?.data.every((item) => item.userId === user.id || item.identificacao === false)).toBe(true);
   });
 

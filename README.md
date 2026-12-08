@@ -43,7 +43,8 @@ docker compose up --build -d
 
 Endereços locais:
 
-- Frontend web: `http://localhost:3000`
+- Frontend web via Docker: `http://localhost:3001`
+- Frontend web sem Docker (`cd frontend && npm run dev`): `http://localhost:3000`
 - API: `http://localhost:8000`
 - Swagger: `http://localhost:8000/api-docs`
 - Health check: `http://localhost:8000/health`
@@ -63,7 +64,13 @@ Os scripts de teste disponíveis estão descritos em [package.json](package.json
 
 ## Limites conhecidos
 
-A documentação técnica registra limitações encontradas no código desta cópia, inclusive sobre armazenamento local, notificações, proteção de dados e regras de transição de situação. Não interprete configuração de build, dependências instaladas ou testes automatizados como prova de publicação ou homologação. Consulte [RESUMO-ARQUITETURA-SEGURANCA.md](RESUMO-ARQUITETURA-SEGURANCA.md) e [mobile/docs/seguranca/seguranca-lgpd.md](mobile/docs/seguranca/seguranca-lgpd.md).
+A documentação técnica registra controles implementados e homologados localmente:
+
+- `AUTH-GESTOR-01`: cadastro público cria somente `DENUNCIANTE`; gestores usam fluxo separado autorizado.
+- `SEC-01` a `SEC-09`: sessão web/CSRF, validação de denúncias, máquina de estados, rate limiting, cifragem, cache mobile, auditoria, revogação, seeds, health check e backup/restauração estão implementados.
+- `MOB-OTA-01`: atualização OTA usa confirmação nativa com trava contra concorrência.
+
+Limitações residuais reais: publicação em lojas/EAS, validação em dispositivos físicos e dependências transitivas vulneráveis ou incompatíveis de terceiros. Testes locais não comprovam publicação ou infraestrutura externa. Consulte [RESUMO-ARQUITETURA-SEGURANCA.md](RESUMO-ARQUITETURA-SEGURANCA.md) e [mobile/docs/seguranca/seguranca-lgpd.md](mobile/docs/seguranca/seguranca-lgpd.md).
 
 ## Link para download:
 APK:https://drive.google.com/drive/folders/1tY17Ch1BLtt87c6OOn8fbTwHzvn1P_8y?usp=sharing

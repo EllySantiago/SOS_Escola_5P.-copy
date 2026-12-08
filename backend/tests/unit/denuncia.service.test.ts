@@ -95,6 +95,46 @@ describe('DenunciaService: privacidade da denúncia e histórico do cidadão', (
     expect(criada.descricaoOcorrencia).toBe(base.descricaoOcorrencia);
   });
 
+  it('grava imagens cifradas e mantém compatibilidade com JSON legado', async () => {
+    await new DenunciaService().createDenuncia({
+      ...base,
+      identificacao: true,
+      imagens: ['data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB'],
+    }, { id: 1, name: 'Denunciante', email: 'denunciante@sos.com' });
+
+    const stored = gravado().imagens as string;
+    expect(stored).not.toContain('data:image');
+    expect(JSON.parse(decrypt(stored))).toEqual([
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB',
+    ]);
+
+    listar.mockResolvedValue([{
+      id: 22,
+      identificacao: true,
+      nomeDenunciante: encrypt('Denunciante'),
+      descricaoOcorrencia: encrypt('Descrição'),
+      imagens: JSON.stringify(['data:image/png;base64,LEGADO']),
+    }] as any);
+    const legacy = await new DenunciaService().getDenuncias(1, 50);
+    expect(legacy.data[0].imagens).toEqual(['data:image/png;base64,LEGADO']);
+  });
+
+  it('não devolve ciphertext adulterado em nome ou descrição', async () => {
+    listar.mockResolvedValue([{
+      id: 23,
+      identificacao: true,
+      nomeDenunciante: 'ciphertext-adulterado',
+      descricaoOcorrencia: 'ciphertext-adulterado',
+      imagens: 'ciphertext-adulterado',
+    }] as any);
+
+    const result = await new DenunciaService().getDenuncias(1, 50);
+
+    expect(result.data[0].nomeDenunciante).toBe('[Conteúdo protegido indisponível]');
+    expect(result.data[0].descricaoOcorrencia).toBe('[Conteúdo protegido indisponível]');
+    expect(result.data[0].imagens).toBeNull();
+  });
+
   it('UN-DENUNCIA-05: "minhas denúncias" filtra pelo usuário e usa chave de cache própria', async () => {
     await new DenunciaService().getDenuncias(1, 50, 7);
 

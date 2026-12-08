@@ -1,4 +1,5 @@
 import { decrypt, encrypt } from '../../src/lib/crypto';
+import { validateProductionSecrets } from '../../src/config/env';
 
 describe('lib/crypto: cifra AES-256-GCM do nome do denunciante e da descrição', () => {
   it('UN-CRIPTO-01: cifrar e decifrar devolve o texto original, com acento', () => {
@@ -50,6 +51,32 @@ describe('lib/crypto: cifra AES-256-GCM do nome do denunciante e da descrição'
       jest.isolateModules(() => {
         expect(() => require('../../src/lib/crypto')).toThrow('exatamente 32 bytes');
       });
+    });
+  });
+
+  describe('segredos em produção', () => {
+    it('rejeita JWT_SECRET padrão', () => {
+      expect(() => validateProductionSecrets({
+        NODE_ENV: 'production',
+        JWT_SECRET: 'supersecret123',
+        DATA_ENCRYPTION_KEY: 'ab'.repeat(32),
+      })).toThrow('JWT_SECRET fraco');
+    });
+
+    it('rejeita DATA_ENCRYPTION_KEY padrão', () => {
+      expect(() => validateProductionSecrets({
+        NODE_ENV: 'production',
+        JWT_SECRET: 'r'.repeat(32),
+        DATA_ENCRYPTION_KEY: '0123456789abcdef'.repeat(4),
+      })).toThrow('DATA_ENCRYPTION_KEY fraca');
+    });
+
+    it('permite segredos fortes em produção', () => {
+      expect(() => validateProductionSecrets({
+        NODE_ENV: 'production',
+        JWT_SECRET: 'r'.repeat(64),
+        DATA_ENCRYPTION_KEY: 'ab'.repeat(32),
+      })).not.toThrow();
     });
   });
 });

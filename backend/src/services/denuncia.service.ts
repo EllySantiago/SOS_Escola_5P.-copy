@@ -63,11 +63,19 @@ export class DenunciaService {
   // Deserializa o campo imagens de string JSON para array
   private parseImagens(d: any) {
     if (!d) return d;
-    let parsed;
-    try {
-      parsed = { ...d, imagens: d.imagens ? JSON.parse(d.imagens) : null };
-    } catch {
-      parsed = { ...d, imagens: null };
+    const parsed = { ...d };
+
+    if (typeof d.imagens === 'string' && d.imagens.length > 0) {
+      try {
+        parsed.imagens = d.imagens.startsWith('[')
+          ? JSON.parse(d.imagens)
+          : JSON.parse(decrypt(d.imagens));
+      } catch {
+        console.error(`[DenunciaService] Falha técnica ao descriptografar imagens do registro id=${d.id ?? 'desconhecido'}, campo=imagens`);
+        parsed.imagens = null;
+      }
+    } else {
+      parsed.imagens = null;
     }
 
     const anonima = parsed.identificacao === false;
@@ -78,7 +86,8 @@ export class DenunciaService {
       try {
         parsed.nomeDenunciante = decrypt(parsed.nomeDenunciante);
       } catch {
-        parsed.nomeDenunciante = d.nomeDenunciante;
+        console.error(`[DenunciaService] Falha técnica de integridade no registro id=${d.id ?? 'desconhecido'}, campo=nomeDenunciante`);
+        parsed.nomeDenunciante = '[Conteúdo protegido indisponível]';
       }
     }
 
@@ -86,7 +95,8 @@ export class DenunciaService {
       try {
         parsed.descricaoOcorrencia = decrypt(parsed.descricaoOcorrencia);
       } catch {
-        parsed.descricaoOcorrencia = d.descricaoOcorrencia;
+        console.error(`[DenunciaService] Falha técnica de integridade no registro id=${d.id ?? 'desconhecido'}, campo=descricaoOcorrencia`);
+        parsed.descricaoOcorrencia = '[Conteúdo protegido indisponível]';
       }
     }
 
@@ -171,7 +181,7 @@ export class DenunciaService {
       dataOcorrencia: data.dataOcorrencia,
       protocolo,
       situacao: 'Em Andamento',
-      imagens: data.imagens ? JSON.stringify(data.imagens) : null,
+      imagens: data.imagens ? encrypt(JSON.stringify(data.imagens)) : null,
     });
 
     

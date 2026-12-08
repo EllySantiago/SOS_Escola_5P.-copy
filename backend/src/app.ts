@@ -10,6 +10,8 @@ import userRoutes from './routes/user.routes';
 import denunciaRoutes from './routes/denuncia.routes';
 import { protectCookieSession } from './middlewares/csrf.middleware';
 import { createRateLimiter } from './middlewares/rateLimit.middleware';
+import { prisma } from './lib/prisma';
+import { redisPing } from './lib/redis';
 
 const app = express();
 app.set('trust proxy', 1);
@@ -72,7 +74,28 @@ app.use(createRateLimiter({
 app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument));
 
 app.get('/health', (req, res) => {
-  res.status(200).send('OK');
+  Promise.all([
+    prisma.$queryRaw`SELECT 1`,
+  ]).then(async () => {
+    const redisHealthy = typeof redisPing === 'function' ? await redisPing() : false;
+    if (!redisHealthy) {
+      return res.status(200).json({
+        status: 'degraded',
+        database: 'ok',
+        redis: 'unavailable',
+      });
+    }
+    return res.status(200).json({
+      status: 'ok',
+      database: 'ok',
+      redis: 'ok',
+    });
+  }).catch(() => {
+    return res.status(503).json({
+      status: 'unavailable',
+      database: 'unavailable',
+    });
+  });
 });
 
 app.use('/auth', authRoutes);

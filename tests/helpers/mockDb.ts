@@ -133,6 +133,7 @@ export function resetMockDb() {
 }
 
 export const mockPrisma = {
+  $queryRaw: jest.fn(async () => [{ '?column?': 1 }]),
   user: {
     findUnique: jest.fn(async ({ where }: { where: { email?: string; id?: number } }) => {
       if (where.email) {

@@ -79,3 +79,12 @@ export async function redisKeys(pattern: string): Promise<string[]> {
     return [];
   }
 }
+
+export async function redisPing(): Promise<boolean> {
+  if (!redis) return false;
+  try {
+    return (await redis.ping()) === 'PONG';
+  } catch {
+    return false;
+  }
+}

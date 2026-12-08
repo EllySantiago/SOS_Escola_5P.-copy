@@ -54,7 +54,7 @@ export const CriarGestorModal = ({ isOpen, onClose, onSuccess }: CriarGestorModa
   };
 
   const handleConfirmSubmit = async () => {
-    if (!pendingData) return;
+    if (!pendingData || isSubmitting) return;
 
     setIsSubmitting(true);
     try {
@@ -72,7 +72,10 @@ export const CriarGestorModal = ({ isOpen, onClose, onSuccess }: CriarGestorModa
         onSuccess();
       } else {
         const errorMsg = response.error || "";
-        if (errorMsg.toLowerCase().includes("user already exists")) {
+        if (
+          errorMsg.toLowerCase().includes("este email já está cadastrado") ||
+          errorMsg.toLowerCase().includes("user already exists")
+        ) {
           toast.error("Este e-mail já está sendo usado por outro usuário.");
         } else {
           toast.error(errorMsg || "Erro ao criar novo gestor. Tente novamente.");

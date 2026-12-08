@@ -20,19 +20,12 @@ export async function apiCall<T>(
   options?: RequestInit
 ): Promise<ApiResponse<T>> {
   try {
-    
-    const token = typeof document !== 'undefined'
-      ? document.cookie.split('; ').find(c => c.startsWith('authToken='))?.split('=')[1] || null
-      : null;
-
     const headers: Record<string, string> = {
       'Content-Type': 'application/json',
+      'X-Client-Platform': 'web',
+      'X-CSRF-Protection': '1',
       ...(options?.headers as Record<string, string>),
     };
-
-    if (token) {
-      headers['Authorization'] = `Bearer ${token}`;
-    }
 
     const response = await fetch(`${API_BASE_URL}${endpoint}`, {
       ...options,
@@ -71,7 +64,7 @@ export const authAPI = {
         name: string;
         role: string;
       };
-      token: string;
+      token?: string;
     }>('/auth/login', {
       method: 'POST',
       body: JSON.stringify({
@@ -122,14 +115,10 @@ export const denunciasAPI = {
     return apiCall<Denuncia>(`/denuncias/${id}`);
   },
 
-  create: async (data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt'>) => {
+  create: async (data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt' | 'protocolo' | 'situacao'>) => {
     return apiCall<Denuncia>('/denuncias', {
       method: 'POST',
-      body: JSON.stringify({
-        ...data,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }),
+      body: JSON.stringify(data),
     });
   },
 

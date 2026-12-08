@@ -50,6 +50,7 @@ export const useAuthStore = create<AuthState>()(
       login: async (email, password, acceptedLegal) => {
         set({ isLoading: true });
         try {
+          const usuarioAnterior = get().user;
           const response = await authAPI.login(email, password, acceptedLegal);
 
           if (response.success && response.data) {
@@ -66,6 +67,13 @@ export const useAuthStore = create<AuthState>()(
 
             await secureStorage.setItemAsync(AUTH_TOKEN_KEY, response.data.token);
             await secureStorage.setItemAsync(USER_ROLE_KEY, mappedRole);
+
+            if (
+              usuarioAnterior
+              && (usuarioAnterior.id !== userData.id || usuarioAnterior.role !== userData.role)
+            ) {
+              await limparCache();
+            }
 
             set({ user: userData, isAuthenticated: true, isLoading: false });
             return { success: true, role: mappedRole };

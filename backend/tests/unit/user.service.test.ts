@@ -66,3 +66,33 @@ describe('UserService.createUser: cadastro público', () => {
     expect(criar).not.toHaveBeenCalled();
   });
 });
+
+describe('UserService.createGestor', () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    criar.mockImplementation(async (dados) => ({ id: 11, ...dados }) as any);
+  });
+
+  it('cria gestor válido com role GESTOR', async () => {
+    await new UserService().createGestor({
+      name: 'Gestora Municipal',
+      email: 'gestora@sos.com',
+      password: 'senha123',
+    });
+
+    expect(criar).toHaveBeenCalledWith(expect.objectContaining({
+      name: 'Gestora Municipal',
+      email: 'gestora@sos.com',
+      role: 'GESTOR',
+    }));
+  });
+
+  it('recusa nome de gestor com menos de 2 caracteres', async () => {
+    await expect(new UserService().createGestor({
+      name: ' A ',
+      email: 'gestora@sos.com',
+      password: 'senha123',
+    })).rejects.toThrow('O nome deve ter no mínimo 2 caracteres.');
+    expect(criar).not.toHaveBeenCalled();
+  });
+});

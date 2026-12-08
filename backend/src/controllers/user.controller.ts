@@ -13,7 +13,7 @@ export class UserController {
       return res.status(400).json({ success: false, error: serviceError.message });
     }
     if (serviceError?.code === 'P2002') {
-      return res.status(400).json({
+      return res.status(409).json({
         success: false,
         error: 'Este email já está cadastrado.',
       });
@@ -43,7 +43,13 @@ export class UserController {
 
   async getAll(req: Request, res: Response) {
     try {
-      const role = req.query.role as string;
+      const role = req.query.role;
+      if (role !== undefined && typeof role !== 'string') {
+        return res.status(400).json({ success: false, error: 'Filtro de role inválido.' });
+      }
+      if (role && role !== 'DENUNCIANTE' && role !== 'GESTOR') {
+        return res.status(400).json({ success: false, error: 'Filtro de role inválido.' });
+      }
       const users = role ? await this.userService.getUsersByRole(role) : [];
       res.json(users);
     } catch (error) {
@@ -54,14 +60,18 @@ export class UserController {
 
   async delete(req: Request, res: Response) {
     try {
-      const id = parseInt(req.params.id);
-      if (isNaN(id)) {
-        return res.status(400).json({ success: false, error: 'ID inválido' });
+      const id = Number(req.params.id);
+      if (!Number.isInteger(id) || id <= 0) {
+        return res.status(400).json({ success: false, error: 'ID inválido.' });
       }
       
       await this.userService.deleteUser(id);
       res.json({ success: true, message: 'Usuário deletado com sucesso' });
-    } catch (error) {
+    } catch (error: unknown) {
+      const serviceError = error instanceof Error ? error as Error & { code?: string } : null;
+      if (serviceError?.code === 'P2025') {
+        return res.status(404).json({ success: false, error: 'Usuário não encontrado.' });
+      }
       console.error('Error deleting user:', error);
       res.status(500).json({ success: false, error: 'Erro interno no servidor' });
     }

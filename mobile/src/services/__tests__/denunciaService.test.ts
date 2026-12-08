@@ -14,10 +14,8 @@ const denuncia = {
   bairroOcorrencia: 'Centro',
   descricaoOcorrencia: 'Água parada no terreno ao lado.',
   dataOcorrencia: '2026-01-15',
-  protocolo: '',
-  situacao: 'Em Andamento',
   imagens: null,
-} satisfies Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt'>;
+} satisfies Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt' | 'protocolo' | 'situacao'>;
 
 beforeEach(() => {
   jest.clearAllMocks();
@@ -84,7 +82,7 @@ describe('denunciasAPI', () => {
     expect(mockedApiRequest).toHaveBeenCalledWith('/denuncias/42');
   });
 
-  it('47 - create envia POST, preserva os campos e acrescenta timestamps', async () => {
+  it('47 - create envia POST sem timestamps forjados pelo cliente', async () => {
     mockedApiRequest.mockResolvedValue({ success: true, status: 201, data: {} } as never);
 
     await denunciasAPI.create(denuncia);
@@ -94,8 +92,8 @@ describe('denunciasAPI', () => {
     expect(options).toEqual(expect.objectContaining({ method: 'POST' }));
     const body = JSON.parse(String(options?.body));
     expect(body).toEqual(expect.objectContaining(denuncia));
-    expect(body.createdAt).toBeTruthy();
-    expect(body.updatedAt).toBeTruthy();
+    expect(body).not.toHaveProperty('createdAt');
+    expect(body).not.toHaveProperty('updatedAt');
   });
 
   it('48 - update envia PATCH para o identificador correto', async () => {

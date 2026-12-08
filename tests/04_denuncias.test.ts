@@ -181,7 +181,9 @@ describe('SUT API Tests - Módulo 04: Gestão de Denúncias e Ocorrências Urban
         meta: { total: 1, page: 1, limit: 50 },
       };
 
-      mockRedisMethods.redisGet.mockResolvedValueOnce(JSON.stringify(fakeCache));
+      mockRedisMethods.redisGet
+        .mockResolvedValueOnce(null)
+        .mockResolvedValueOnce(JSON.stringify(fakeCache));
 
       const response = await request(app)
         .get('/denuncias?_page=1&_limit=50')

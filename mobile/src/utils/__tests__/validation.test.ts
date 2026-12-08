@@ -53,9 +53,15 @@ describe('validarCadastro', () => {
 describe('validarGestor', () => {
   it('valida nome, e-mail e senha com as mensagens esperadas', () => {
     expect(validarGestor({ nome: '', email: 'x', senha: '123' })).toEqual({
-      nome: 'Nome obrigatório',
+      nome: 'Nome deve ter no mínimo 2 caracteres',
       email: 'E-mail inválido',
       senha: 'Mínimo 6 caracteres',
+    });
+  });
+
+  it('exige no mínimo 2 caracteres após trim no nome do gestor', () => {
+    expect(validarGestor({ nome: ' A ', email: 'gestor@sos.com', senha: '123456' })).toEqual({
+      nome: 'Nome deve ter no mínimo 2 caracteres',
     });
   });
 });

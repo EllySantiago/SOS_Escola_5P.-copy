@@ -36,14 +36,10 @@ export const denunciasAPI = {
 
   getById: async (id: number) => apiRequest<Denuncia>(`/denuncias/${id}`),
 
-  create: async (data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt'>) =>
+  create: async (data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt' | 'protocolo' | 'situacao'>) =>
     apiRequest<Denuncia>('/denuncias', {
       method: 'POST',
-      body: JSON.stringify({
-        ...data,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }),
+      body: JSON.stringify(data),
     }),
 
   update: async (id: number, data: Partial<Denuncia>) =>

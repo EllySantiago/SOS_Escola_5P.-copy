@@ -1,7 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import { authAPI } from '@/src/lib/api';
-import Cookies from 'js-cookie';
 
 export interface User {
   name: string;
@@ -45,8 +44,6 @@ export const useAuthStore = create<AuthState>()(
               id: Number(response.data.user.id || (response.data.user as any).sub),
             };
 
-            Cookies.set('authToken', response.data.token, { expires: 7 });
-            Cookies.set('userRole', mappedRole, { expires: 7 });
             set({ user: userData, isAuthenticated: true, isLoading: false });
 
             return { success: true, role: mappedRole };
@@ -67,8 +64,6 @@ export const useAuthStore = create<AuthState>()(
         } catch (error) {
           console.error('Logout API error:', error);
         }
-        Cookies.remove('authToken');
-        Cookies.remove('userRole');
         set({ user: null, isAuthenticated: false });
       },
     }),

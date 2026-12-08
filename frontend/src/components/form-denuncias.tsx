@@ -164,27 +164,20 @@ export function FormDenuncias() {
     setIsPending(true);
 
     try {
-      const anoAtual = new Date().getFullYear();
-      const hashAleatorio = Math.random().toString(36).substring(2, 10).toUpperCase().padStart(8, '0');
-
-      const generatedProtocolStr = `SOS-${anoAtual}-${hashAleatorio}`;
       const denunciaData = {
         tipoDenuncia: tipoLabels[dataToSubmit.tipoDenuncia] || dataToSubmit.tipoDenuncia,
         identificacao: !dataToSubmit.isAnonima,
         nomeDenunciante: !dataToSubmit.isAnonima ? (user?.name || "Anônimo") : "Anônimo",
-        userId: user?.id,
         bairroOcorrencia: dataToSubmit.bairro,
         descricaoOcorrencia: dataToSubmit.descricao,
         dataOcorrencia: new Date().toLocaleDateString("pt-BR"),
-        protocolo: generatedProtocolStr,
-        situacao: "Em andamento",
         imagens: imagens.length > 0 ? imagens : undefined,
       };
 
       const result = await createDenuncia(denunciaData);
 
       if (result) {
-        setGeneratedProtocol(result.protocolo || generatedProtocolStr);
+        setGeneratedProtocol(result.protocolo);
         setIsConfirmModalOpen(false);
         setDataToSubmit(null);
 

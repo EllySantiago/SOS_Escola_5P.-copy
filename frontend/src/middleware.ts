@@ -2,18 +2,18 @@ import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 
 export function middleware(request: NextRequest) {
-  const token = request.cookies.get('authToken')?.value;
+  const sessionActive = request.cookies.get('sessionActive')?.value;
   const role = request.cookies.get('userRole')?.value;
   const path = request.nextUrl.pathname;
 
   const publicPaths = ['/', '/login', '/cadastro'];
   const isPublicPath = publicPaths.includes(path);
 
-  if (!isPublicPath && !token) {
+  if (!isPublicPath && !sessionActive) {
     return NextResponse.redirect(new URL('/login', request.url));
   }
 
-  if (isPublicPath && token) {
+  if (isPublicPath && sessionActive) {
     const dashboardUrl = role === 'GESTOR' ? '/denuncias-recentes' : '/homepage-denunciante';
     return NextResponse.redirect(new URL(dashboardUrl, request.url));
   }
@@ -21,7 +21,7 @@ export function middleware(request: NextRequest) {
   const denuncianteRoutes = ['/homepage-denunciante', '/minhas-denuncias', '/nova-denuncia'];
   const gestorRoutes = ['/denuncias-recentes', '/mapa-ocorrencias', '/dashboard'];
 
-  if (token && !isPublicPath) {
+  if (sessionActive && !isPublicPath) {
     if (role === 'GESTOR' && denuncianteRoutes.some(r => path.startsWith(r))) {
       return NextResponse.redirect(new URL('/denuncias-recentes', request.url));
     }

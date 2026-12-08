@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { AuthService } from '../services/auth.service';
+import { resetRateLimit, loginRateLimitOptions } from '../middlewares/rateLimit.middleware';
 
 export class AuthController {
   private authService = new AuthService();
@@ -13,6 +14,7 @@ export class AuthController {
         acceptedTerms,
         acceptedPrivacy,
       );
+      await resetRateLimit(loginRateLimitOptions, req);
       
       
       

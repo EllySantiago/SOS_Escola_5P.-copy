@@ -8,21 +8,42 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
  * é apagado no logout e quando a sessão expira (ver useAuthStore).
  */
 const PREFIXO = 'cache:';
+const PREFIXO_V2 = 'cache:v2:';
 
 export type CacheEntrada<T> = { dados: T; salvoEm: number };
 
-export async function salvarCache<T>(chave: string, dados: T): Promise<void> {
+function chaveEscopada(scope: string, chave: string): string {
+  return `${PREFIXO_V2}${scope}:${chave}`;
+}
+
+export function minimizarDadosDenunciasCache<T>(dados: T): T {
+  if (Array.isArray(dados)) {
+    return dados.map((item: unknown) => {
+      if (!item || typeof item !== 'object') return item;
+      const denuncia = { ...(item as Record<string, unknown>) };
+      delete denuncia.imagens;
+      if (denuncia.identificacao === false) {
+        delete denuncia.nomeDenunciante;
+        delete denuncia.userId;
+      }
+      return denuncia;
+    }) as T;
+  }
+  return dados;
+}
+
+export async function salvarCache<T>(chave: string, dados: T, scope = 'anonimo'): Promise<void> {
   try {
     const entrada: CacheEntrada<T> = { dados, salvoEm: Date.now() };
-    await AsyncStorage.setItem(PREFIXO + chave, JSON.stringify(entrada));
+    await AsyncStorage.setItem(chaveEscopada(scope, chave), JSON.stringify(entrada));
   } catch (error) {
     console.warn('Não foi possível salvar o cache local:', error);
   }
 }
 
-export async function lerCache<T>(chave: string): Promise<CacheEntrada<T> | null> {
+export async function lerCache<T>(chave: string, scope = 'anonimo'): Promise<CacheEntrada<T> | null> {
   try {
-    const bruto = await AsyncStorage.getItem(PREFIXO + chave);
+    const bruto = await AsyncStorage.getItem(chaveEscopada(scope, chave));
     return bruto ? (JSON.parse(bruto) as CacheEntrada<T>) : null;
   } catch (error) {
     console.warn('Não foi possível ler o cache local:', error);

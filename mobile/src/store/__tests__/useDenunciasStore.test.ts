@@ -35,6 +35,7 @@ const denuncia: Denuncia = {
   updatedAt: '2026-01-02T03:04:05.000Z',
 };
 const chaveCache = 'denuncias:GESTOR:42:1:50:{}';
+const scopeCache = 'GESTOR:42';
 
 beforeEach(async () => {
   jest.clearAllMocks();
@@ -64,13 +65,16 @@ describe('useDenunciasStore', () => {
     await useDenunciasStore.getState().fetchDenuncias();
 
     expect(useDenunciasStore.getState().denuncias).toEqual([denuncia]);
-    expect(await lerCache(chaveCache)).toMatchObject({
-      dados: { items: [denuncia], total: 1 },
+    expect(await lerCache(chaveCache, scopeCache)).toMatchObject({
+      dados: {
+        items: [expect.objectContaining({ id: denuncia.id, tipoDenuncia: denuncia.tipoDenuncia })],
+        total: 1,
+      },
     });
   });
 
   it('mostra lista em cache offline com offline e cachedAt', async () => {
-    await salvarCache(chaveCache, { items: [denuncia], total: 1 });
+    await salvarCache(chaveCache, { items: [denuncia], total: 1 }, scopeCache);
     jest.mocked(denunciasAPI.listarTodas).mockResolvedValue({
       success: false,
       offline: true,

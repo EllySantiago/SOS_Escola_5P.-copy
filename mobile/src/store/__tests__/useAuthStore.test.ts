@@ -52,7 +52,7 @@ describe('useAuthStore', () => {
   it('logout apaga token e cache local', async () => {
     jest.mocked(authAPI.logout).mockResolvedValue({ success: true, data: { success: true } });
     useAuthStore.setState({ user: usuario, isAuthenticated: true });
-    await salvarCache('denuncias:GESTOR:42:1:50:{}', { items: [] });
+    await salvarCache('denuncias:GESTOR:42:1:50:{}', { items: [] }, 'GESTOR:42');
 
     await useAuthStore.getState().logout();
 

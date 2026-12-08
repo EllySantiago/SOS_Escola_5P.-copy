@@ -1,7 +1,11 @@
 import { create } from 'zustand';
 import { denunciasAPI } from '@/services/denunciaService';
 import { notificarMudancaStatus } from '@/services/notifications';
-import { lerCache, salvarCache } from '@/services/cacheService';
+import {
+  lerCache,
+  minimizarDadosDenunciasCache,
+  salvarCache,
+} from '@/services/cacheService';
 import { useAuthStore } from '@/store/useAuthStore';
 import type { ApiResponse, Denuncia, DenunciaFiltros, PaginatedResponse } from '@/types';
 
@@ -68,6 +72,7 @@ export const useDenunciasStore = create<DenunciasState>((set, get) => ({
       const currentUser = useAuthStore.getState().user;
       const ehDenunciante = currentUser?.role === 'DENUNCIANTE';
       const chaveCache = `denuncias:${currentUser?.role ?? 'anonimo'}:${currentUser?.id ?? 0}:${page}:${limit}:${JSON.stringify(filtros)}`;
+      const scopeCache = `${currentUser?.role ?? 'anonimo'}:${currentUser?.id ?? 0}`;
 
       const response = ehDenunciante
         ? await denunciasAPI.listarMinhas(page, limit, filtros)
@@ -102,13 +107,14 @@ export const useDenunciasStore = create<DenunciasState>((set, get) => ({
         }
 
         set({ denuncias: items, opcoes: opcoesCom(items), loading: false, offline: false, cachedAt: null, total });
-        void salvarCache<ListaEmCache>(chaveCache, { items, total });
+        const itensMinimizados = minimizarDadosDenunciasCache(items);
+        void salvarCache<ListaEmCache>(chaveCache, { items: itensMinimizados as Denuncia[], total }, scopeCache);
         return;
       }
 
       // Sem conexão: mostra a última lista salva em vez de uma tela vazia.
       if (response.offline) {
-        const cache = await lerCache<ListaEmCache>(chaveCache);
+        const cache = await lerCache<ListaEmCache>(chaveCache, scopeCache);
         if (cache) {
           set({
             denuncias: cache.dados.items,

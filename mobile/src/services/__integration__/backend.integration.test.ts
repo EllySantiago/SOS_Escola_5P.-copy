@@ -32,7 +32,7 @@ async function autenticar(email: string | undefined, senha: string | undefined):
   return response.data.user;
 }
 
-function novaDenuncia(protocolo: string): Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt'> {
+function novaDenuncia(protocolo: string): Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt' | 'protocolo' | 'situacao'> {
   return {
     tipoDenuncia: 'Buraco na Via',
     identificacao: false,
@@ -40,8 +40,6 @@ function novaDenuncia(protocolo: string): Omit<Denuncia, 'id' | 'createdAt' | 'u
     bairroOcorrencia: 'Boa Viagem',
     descricaoOcorrencia: `MOBILE_INTEGRATION_${protocolo}`,
     dataOcorrencia: new Date().toISOString().slice(0, 10),
-    protocolo,
-    situacao: 'Em Andamento',
     imagens: [],
   };
 }

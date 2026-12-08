@@ -115,14 +115,10 @@ export const denunciasAPI = {
     return apiCall<Denuncia>(`/denuncias/${id}`);
   },
 
-  create: async (data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt'>) => {
+  create: async (data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt' | 'protocolo' | 'situacao'>) => {
     return apiCall<Denuncia>('/denuncias', {
       method: 'POST',
-      body: JSON.stringify({
-        ...data,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }),
+      body: JSON.stringify(data),
     });
   },
 

@@ -49,7 +49,7 @@ export interface UseDenunciaReturn {
   creating: boolean;
   updating: boolean;
   deleting: boolean;
-  create: (data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Denuncia | null>;
+  create: (data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt' | 'protocolo' | 'situacao'>) => Promise<Denuncia | null>;
   update: (id: number, data: Partial<Denuncia>) => Promise<Denuncia | null>;
   delete: (id: number) => Promise<boolean>;
   refetch: () => Promise<void>;
@@ -82,7 +82,7 @@ export function useDenuncia(id?: number): UseDenunciaReturn {
   };
 
   const create = async (
-    data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt'>
+    data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt' | 'protocolo' | 'situacao'>
   ): Promise<Denuncia | null> => {
     setCreating(true);
     setError(null);

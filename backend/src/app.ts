@@ -1,5 +1,6 @@
 import express from 'express';
 import cors from 'cors';
+import helmet from 'helmet';
 import cookieParser from 'cookie-parser';
 import swaggerUi from 'swagger-ui-express';
 import swaggerDocument from './swagger.json';
@@ -10,6 +11,7 @@ import denunciaRoutes from './routes/denuncia.routes';
 import { protectCookieSession } from './middlewares/csrf.middleware';
 
 const app = express();
+app.use(helmet());
 
 const allowedOrigins = [
   'http://localhost:3000',
@@ -55,8 +57,8 @@ const corsOptions: cors.CorsOptions = {
 app.options('*', cors(corsOptions));
 app.use(cors(corsOptions));
 
-app.use(express.json({ limit: '20mb' }));
-app.use(express.urlencoded({ limit: '20mb', extended: true }));
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ limit: '10mb', extended: true }));
 app.use(cookieParser());
 app.use(protectCookieSession);
 

@@ -25,7 +25,7 @@ interface DenunciasState {
   limparFiltros: () => void;
   setPage: (page: number) => void;
   fetchDenuncias: () => Promise<void>;
-  createDenuncia: (data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Denuncia | null>;
+  createDenuncia: (data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt' | 'protocolo' | 'situacao'>) => Promise<Denuncia | null>;
   updateDenuncia: (id: number, data: Partial<Denuncia>) => Promise<ApiResponse<Denuncia>>;
   updateDenunciaLocalmente: (protocolo: string, novaSituacao: string) => void;
   deleteDenuncia: (id: number) => Promise<void>;

@@ -14,6 +14,8 @@ import { DenunciaService } from '../../src/services/denuncia.service';
 const criar = jest.spyOn(DenunciaRepository.prototype, 'create');
 const listar = jest.spyOn(DenunciaRepository.prototype, 'findAll');
 const contar = jest.spyOn(DenunciaRepository.prototype, 'count');
+const buscarPorId = jest.spyOn(DenunciaRepository.prototype, 'findById');
+const atualizar = jest.spyOn(DenunciaRepository.prototype, 'update');
 
 const base = {
   tipoDenuncia: 'Buraco na Via',
@@ -32,6 +34,8 @@ describe('DenunciaService: privacidade da denúncia e histórico do cidadão', (
     criar.mockImplementation(async (dados: any) => ({ id: 20, ...dados }) as any);
     listar.mockResolvedValue([]);
     contar.mockResolvedValue(0);
+    buscarPorId.mockReset();
+    atualizar.mockReset();
   });
 
   it('UN-DENUNCIA-01: denúncia anônima grava "Anônimo" cifrado, sem o e-mail do autor, e devolve "Anônimo"', async () => {
@@ -72,14 +76,20 @@ describe('DenunciaService: privacidade da denúncia e histórico do cidadão', (
   });
 
   it('UN-DENUNCIA-03: denúncia identificada sem nome usa o e-mail do usuário logado', async () => {
-    const criada = await new DenunciaService().createDenuncia({ ...base, identificacao: true });
+    const criada = await new DenunciaService().createDenuncia(
+      { ...base, identificacao: true },
+      { id: 1, name: '', email: 'denunciante@sos.com' },
+    );
 
     expect(decrypt(gravado().nomeDenunciante)).toBe('denunciante@sos.com');
     expect(criada.nomeDenunciante).toBe('denunciante@sos.com');
   });
 
   it('UN-DENUNCIA-04: a descrição é gravada cifrada e devolvida em texto puro', async () => {
-    const criada = await new DenunciaService().createDenuncia({ ...base, identificacao: true });
+    const criada = await new DenunciaService().createDenuncia(
+      { ...base, identificacao: true },
+      { id: 1, name: '', email: 'denunciante@sos.com' },
+    );
 
     expect(gravado().descricaoOcorrencia).not.toBe(base.descricaoOcorrencia);
     expect(criada.descricaoOcorrencia).toBe(base.descricaoOcorrencia);
@@ -103,5 +113,54 @@ describe('DenunciaService: privacidade da denúncia e histórico do cidadão', (
     expect(redisGet).toHaveBeenCalledWith(
       'denuncias:v2:all:1:50:{"tipoDenuncia":"Buraco na Via","bairroOcorrencia":null,"situacao":"Em Andamento"}'
     );
+  });
+
+  it('gera situação e protocolo no servidor e ignora campos forjados', async () => {
+    await new DenunciaService().createDenuncia({
+      ...base,
+      identificacao: true,
+      protocolo: 'FORJADO',
+      situacao: 'Finalizada',
+      createdAt: '2000-01-01T00:00:00.000Z',
+      updatedAt: '2000-01-01T00:00:00.000Z',
+      userId: 999,
+    }, { id: 1, name: 'Denunciante', email: 'denunciante@sos.com' });
+
+    expect(gravado().protocolo).toMatch(/^SOS-\d{4}-[A-F0-9]{8}$/);
+    expect(gravado().situacao).toBe('Em Andamento');
+    expect(gravado().createdAt).toBeUndefined();
+    expect(gravado().updatedAt).toBeUndefined();
+  });
+
+  it('recusa criação sem campos obrigatórios', async () => {
+    await expect(new DenunciaService().createDenuncia({
+      tipoDenuncia: '',
+      bairroOcorrencia: 'Boa Viagem',
+      descricaoOcorrencia: 'Descrição válida',
+      dataOcorrencia: '2026-12-08',
+    })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+  });
+
+  it('recusa imagem com Data URL válida mas magic byte inválido', async () => {
+    await expect(new DenunciaService().createDenuncia({
+      ...base,
+      imagens: ['data:image/png;base64,bm90LWEtcG5n'],
+    })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+  });
+
+  it('permite Em Andamento -> Finalizada', async () => {
+    buscarPorId.mockResolvedValue({ id: 20, situacao: 'Em andamento' } as any);
+    atualizar.mockResolvedValue({ id: 20, situacao: 'Finalizada' } as any);
+
+    await new DenunciaService().updateDenuncia(20, { situacao: 'Finalizada' });
+
+    expect(atualizar).toHaveBeenCalledWith(20, { situacao: 'Finalizada' });
+  });
+
+  it('rejeita transição repetida ou inválida', async () => {
+    buscarPorId.mockResolvedValue({ id: 20, situacao: 'Finalizada' } as any);
+
+    await expect(new DenunciaService().updateDenuncia(20, { situacao: 'Finalizada' }))
+      .rejects.toMatchObject({ code: 'STATE_TRANSITION_INVALID' });
   });
 });

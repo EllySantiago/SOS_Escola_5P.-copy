@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import Toast from 'react-native-toast-message';
-import { SITUACAO_INICIAL } from '@/constants';
 import { useAuthStore } from '@/store/useAuthStore';
 import { useDenunciasStore } from '@/store/useDenunciasStore';
 import { hasErrors, validarDenuncia, type DenunciaErrors } from '@/utils/validation';
@@ -50,12 +49,9 @@ export function useDenunciaForm() {
         tipoDenuncia,
         identificacao,
         nomeDenunciante: identificacao ? (user?.name || 'Anônimo') : 'Anônimo',
-        userId: user?.id,
         bairroOcorrencia: bairro.trim(),
         descricaoOcorrencia: descricao.trim(),
         dataOcorrencia: data,
-        protocolo: '',
-        situacao: SITUACAO_INICIAL,
         imagens: imagens.length > 0 ? imagens : null,
       });
 

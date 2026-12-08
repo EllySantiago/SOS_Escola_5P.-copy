@@ -1,6 +1,61 @@
 import { DenunciaRepository, type DenunciaFiltros } from '../repositories/denuncia.repository';
 import { redisGet, redisSet, redisDel, redisKeys } from '../lib/redis';
 import { encrypt, decrypt } from '../lib/crypto';
+import { randomBytes } from 'crypto';
+
+const validationError = (message: string) =>
+  Object.assign(new Error(message), { code: 'VALIDATION_ERROR' });
+
+const stateError = (message: string) =>
+  Object.assign(new Error(message), { code: 'STATE_TRANSITION_INVALID' });
+
+function gerarProtocolo(): string {
+  const ano = new Date().getFullYear();
+  const aleatorio = randomBytes(4).toString('hex').toUpperCase();
+  return `SOS-${ano}-${aleatorio}`;
+}
+
+function validarImagens(imagens: unknown): void {
+  if (imagens === undefined || imagens === null) return;
+  if (!Array.isArray(imagens) || imagens.length > 4) {
+    throw validationError('A denúncia deve conter no máximo 4 imagens.');
+  }
+
+  for (const imagem of imagens) {
+    if (typeof imagem !== 'string') {
+      throw validationError('Formato de imagem inválido.');
+    }
+    const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(imagem);
+    if (!match) {
+      throw validationError('A imagem deve ser uma Data URL JPEG, PNG ou WebP válida.');
+    }
+
+    const base64 = match[2];
+    const buffer = Buffer.from(base64, 'base64');
+    if (buffer.length > 2 * 1024 * 1024) {
+      throw validationError('Cada imagem deve ter no máximo 2 MB.');
+    }
+
+    const jpeg = buffer.length >= 3 && buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff;
+    const png = buffer.length >= 8
+      && buffer.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10]));
+    const webp = buffer.length >= 12
+      && buffer.subarray(0, 4).toString('ascii') === 'RIFF'
+      && buffer.subarray(8, 12).toString('ascii') === 'WEBP';
+
+    if (!jpeg && !png && !webp) {
+      throw validationError('Conteúdo da imagem não corresponde ao formato declarado.');
+    }
+  }
+}
+
+function normalizarSituacao(value: unknown): 'Em Andamento' | 'Finalizada' | null {
+  if (typeof value !== 'string') return null;
+  const normalized = value.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (normalized === 'em andamento') return 'Em Andamento';
+  if (normalized === 'finalizada') return 'Finalizada';
+  return null;
+}
 
 export class DenunciaService {
   private denunciaRepository = new DenunciaRepository();
@@ -39,6 +94,9 @@ export class DenunciaService {
   }
 
   async getDenuncias(page: number, limit: number, userId?: number, filtros: DenunciaFiltros = {}) {
+    if (!Number.isInteger(page) || page <= 0 || !Number.isInteger(limit) || limit <= 0 || limit > 100) {
+      throw validationError('Paginação inválida.');
+    }
     const hasFilters = Object.values(filtros).some(Boolean);
     const filterKey = hasFilters
       ? `:${JSON.stringify({
@@ -79,6 +137,9 @@ export class DenunciaService {
   }
 
   async getDenunciaById(id: number, requester: { id: number; role: string }) {
+    if (!Number.isInteger(id) || id <= 0) {
+      throw validationError('ID inválido.');
+    }
     const d = await this.denunciaRepository.findById(id);
     if (!d || (requester.role !== 'GESTOR' && d.userId !== requester.id)) {
       return null;
@@ -86,25 +147,31 @@ export class DenunciaService {
     return this.parseImagens(d);
   }
 
-  async createDenuncia(data: any) {
-    const protocolo = data.protocolo || ('SOS-' + new Date().getFullYear() + '-' + Math.random().toString(36).substring(2, 10).toUpperCase());
+  async createDenuncia(data: any, requester?: { id: number; name?: string; email?: string }) {
+    const obrigatorios = ['tipoDenuncia', 'bairroOcorrencia', 'descricaoOcorrencia', 'dataOcorrencia'] as const;
+    for (const campo of obrigatorios) {
+      if (typeof data[campo] !== 'string' || data[campo].trim().length === 0) {
+        throw validationError(`Campo obrigatório inválido: ${campo}.`);
+      }
+    }
+    validarImagens(data.imagens);
+
+    const protocolo = gerarProtocolo();
     const identificacao = data.identificacao === true;
     
     const denuncia = await this.denunciaRepository.create({
       tipoDenuncia: data.tipoDenuncia,
       identificacao,
       nomeDenunciante: identificacao
-        ? encrypt(data.nomeDenunciante || data.userEmail || '')
+        ? encrypt(requester?.name || requester?.email || '')
         : '',
-      user: data.userId ? { connect: { id: data.userId } } : undefined,
+      user: requester?.id ? { connect: { id: requester.id } } : undefined,
       bairroOcorrencia: data.bairroOcorrencia,
       descricaoOcorrencia: encrypt(data.descricaoOcorrencia),
       dataOcorrencia: data.dataOcorrencia,
       protocolo,
-      situacao: data.situacao || 'Em Andamento',
+      situacao: 'Em Andamento',
       imagens: data.imagens ? JSON.stringify(data.imagens) : null,
-      createdAt: data.createdAt ? new Date(data.createdAt) : undefined,
-      updatedAt: data.updatedAt ? new Date(data.updatedAt) : undefined,
     });
 
     
@@ -113,16 +180,30 @@ export class DenunciaService {
   }
 
   async updateDenuncia(id: number, data: any) {
-    const updateData = { ...data };
-    if (updateData.imagens && Array.isArray(updateData.imagens)) {
-      updateData.imagens = JSON.stringify(updateData.imagens);
+    if (!Number.isInteger(id) || id <= 0) {
+      throw validationError('ID inválido.');
     }
-    const denuncia = await this.denunciaRepository.update(id, updateData);
+    const atual = await this.denunciaRepository.findById(id);
+    if (!atual) {
+      const error = Object.assign(new Error('Denúncia não encontrada.'), { code: 'P2025' });
+      throw error;
+    }
+
+    const atualNormalizada = normalizarSituacao(atual.situacao);
+    const destino = normalizarSituacao(data.situacao);
+    if (!destino || atualNormalizada !== 'Em Andamento' || destino !== 'Finalizada') {
+      throw stateError('Transição de situação inválida.');
+    }
+
+    const denuncia = await this.denunciaRepository.update(id, { situacao: destino });
     await this.clearCache();
     return this.parseImagens(denuncia);
   }
 
   async deleteDenuncia(id: number) {
+    if (!Number.isInteger(id) || id <= 0) {
+      throw validationError('ID inválido.');
+    }
     await this.denunciaRepository.delete(id);
     await this.clearCache();
   }

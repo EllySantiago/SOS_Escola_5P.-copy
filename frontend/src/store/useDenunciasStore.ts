@@ -12,7 +12,7 @@ interface DenunciasState {
   
   setPage: (page: number) => void;
   fetchDenuncias: () => Promise<void>;
-  createDenuncia: (data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt'>) => Promise<Denuncia | null>;
+  createDenuncia: (data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt' | 'protocolo' | 'situacao'>) => Promise<Denuncia | null>;
   updateDenunciaLocalmente: (protocolo: string, novaSituacao: string) => void;
 }
 

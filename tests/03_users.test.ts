@@ -71,7 +71,7 @@ describe('SUT API Tests - Módulo 03: Gestão de Usuários (/users)', () => {
       expect(response.body.email).toBe(payload.email);
     });
 
-    it('CT-USR-03: Deve rejeitar criação com email duplicado e responder status 400 amigável', async () => {
+    it('CT-USR-03: Deve rejeitar criação com email duplicado e responder status 409 amigável', async () => {
       const payload = {
         email: 'denunciante@sos.com',
         name: 'Usuário Duplicado',
@@ -84,7 +84,7 @@ describe('SUT API Tests - Módulo 03: Gestão de Usuários (/users)', () => {
         .post('/users')
         .send(payload);
 
-      expect(response.status).toBe(400);
+      expect(response.status).toBe(409);
       expect(response.body).toEqual({
         success: false,
         error: 'Este email já está cadastrado.',
@@ -165,19 +165,19 @@ describe('SUT API Tests - Módulo 03: Gestão de Usuários (/users)', () => {
       expect(response.status).toBe(400);
       expect(response.body).toEqual({
         success: false,
-        error: 'ID inválido',
+        error: 'ID inválido.',
       });
     });
 
-    it('CT-USR-09: Deve responder com status 500 ao tentar excluir usuário inexistente no banco', async () => {
+    it('CT-USR-09: Deve responder com status 404 ao tentar excluir usuário inexistente no banco', async () => {
       const response = await request(app)
         .delete('/users/99999')
         .set('Authorization', getBearerHeader(tokenGestor));
 
-      expect(response.status).toBe(500);
+      expect(response.status).toBe(404);
       expect(response.body).toEqual({
         success: false,
-        error: 'Erro interno no servidor',
+        error: 'Usuário não encontrado.',
       });
     });
   });

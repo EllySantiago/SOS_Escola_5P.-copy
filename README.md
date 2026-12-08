@@ -52,6 +52,18 @@ Endereços locais:
 
 Para executar o aplicativo, siga [mobile/README.md](mobile/README.md). Para executar apenas o frontend, consulte [frontend/README.md](frontend/README.md). Para configuração de produção, use variáveis próprias do ambiente e nunca reutilize as credenciais fixas do `docker-compose.yml`.
 
+## Contas locais de demonstração
+
+O seed local da API cria contas de teste:
+
+| Perfil | E-mail | Senha |
+|---|---|---|
+| Gestor | `gestor1.teste@soscidade.com` | `Teste@123` |
+| Gestor | `gestor2.teste@soscidade.com` | `Teste@123` |
+| Denunciante | `denunciante.teste@soscidade.com` | `Teste@123` |
+
+Use essas contas somente no ambiente local. Não reutilize essas credenciais em produção. Para demonstrar o cadastro, use um e-mail de teste controlado e aceite os documentos legais apresentados na tela.
+
 ## Segurança e operação local
 
 - Gere `JWT_SECRET` e `DATA_ENCRYPTION_KEY` com `openssl rand -hex 32`.

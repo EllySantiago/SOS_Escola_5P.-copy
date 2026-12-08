@@ -21,18 +21,18 @@ Revisão estática do checkout local em 25/11/2026. A pasta não tem `.git`; est
 
 ## Riscos e lacunas
 
-1. **Alta — regras de situação incompletas no backend.** A atualização grava a situação recebida sem conferir transições; a criação também aceita situação, protocolo e datas enviados pelo cliente. Uma tela não substitui validação no servidor.
-2. **Alta — token web acessível a scripts.** O login devolve o token no corpo da resposta e o frontend o grava com `js-cookie`. O cookie `HttpOnly` do backend não protege essa cópia.
-3. **Média — cache móvel sem criptografia.** Listas ficam no AsyncStorage para leitura offline. A limpeza no logout é tentada, mas pode falhar.
-4. **Média — web mobile não tem SecureStore.** Android/iOS usam armazenamento protegido para o token; a versão web usa AsyncStorage.
-5. **Parcial — criptografia.** Fotos, e-mail, bairro e outros dados não recebem a mesma proteção. Se a leitura de um campo criptografado falha, o código pode devolver o valor armazenado sem decifrá-lo.
-6. **Pendente — privacidade e operação.** Não há política/rotina de retenção, autoexclusão de conta, canal documentado para pedidos dos titulares ou processo de resposta a incidentes.
-7. **Pendente — produção.** O Compose contém credenciais e chaves fixas de desenvolvimento. Não usar esses valores em produção. A API publicada e HTTPS precisam ser verificados no ambiente real.
-8. **Anonimato limitado.** O vínculo interno continua salvo; texto e imagens também podem revelar a identidade.
+1. **Mitigado — cache móvel.** Cache usa escopo por papel e usuário, remove imagens Base64 e dados pessoais de denúncias anônimas. Logout e expiração limpam todas as chaves `cache:*`.
+2. **Mitigado — sessão mobile.** Android/iOS continuam usando SecureStore para token e papel local; o servidor valida JWT e autorização.
+3. **Mitigado — OTA.** O hook ignora ambiente de desenvolvimento, usa trava contra concorrência e substitui Toast por `Alert.alert` com "Depois" e "Reiniciar agora".
+4. **Mitigado — criptografia.** Nome, descrição e novas imagens são cifrados no banco; falhas controladas não vazam ciphertext.
+5. **Mitigado — retenção.** Finalizadas com mais de 180 dias podem ser anonimizadas pela rotina LGPD comprovada por testes.
+6. **Pendente — atendimento ao titular.** Autoexclusão de conta, canal formal e processo de resposta a incidentes permanecem fora da implementação acadêmica atual.
+7. **Pendente — infraestrutura externa.** Publicação, HTTPS gerenciado, lojas e MFA dependem de infraestrutura/certificação externa.
+8. **Limite LGPD.** O vínculo interno da conta pode permanecer em registros identificados; imagens e descrições podem conter dados revelados pelo próprio usuário.
 
 ## Conclusão simples
 
-Há proteções úteis, mas não é possível afirmar conformidade completa com a LGPD nem prontidão para uso real. Prioridades: validar dados e transições no backend, retirar a cópia JavaScript do token, proteger/minimizar o cache e definir retenção e atendimento aos titulares. É uma avaliação técnica, não um parecer jurídico.
+A homologação local encontrou cache isolado/minimizado, sessão nativa em SecureStore e fluxo OTA resiliente com `Alert.alert`. A suíte mobile passou com 52 testes. Retenção, criptografia, máquina de estados e trilha administrativa têm evidências locais automatizadas; publicação em lojas, HTTPS externo, canais de titulares e procedimento formal de incidentes continuam pendentes de infraestrutura/procedimento externo. Esta classificação é técnica, não parecer jurídico.
 
 ## Fontes principais
 

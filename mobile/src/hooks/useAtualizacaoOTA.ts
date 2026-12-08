@@ -1,6 +1,6 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
+import { Alert } from 'react-native';
 import * as Updates from 'expo-updates';
-import Toast from 'react-native-toast-message';
 
 /**
  * Atualização remota (OTA) com expo-updates.
@@ -9,37 +9,50 @@ import Toast from 'react-native-toast-message';
  * Em desenvolvimento e no Expo Go o expo-updates fica desligado e este hook não faz nada.
  */
 export function useAtualizacaoOTA(): void {
+  const verificacaoEmAndamento = useRef(false);
+
   useEffect(() => {
     if (__DEV__ || !Updates.isEnabled) return;
 
-    let cancelado = false;
+    let isMounted = true;
 
     const verificar = async () => {
+      if (verificacaoEmAndamento.current) return;
+      verificacaoEmAndamento.current = true;
+
       try {
         const resultado = await Updates.checkForUpdateAsync();
-        if (!resultado.isAvailable) return;
+        if (!isMounted || !resultado.isAvailable) return;
 
-        await Updates.fetchUpdateAsync();
-        if (cancelado) return;
+        const downloaded = await Updates.fetchUpdateAsync();
+        if (!isMounted || !downloaded.isNew) return;
 
-        Toast.show({
-          type: 'info',
-          text1: 'Atualização disponível',
-          text2: 'Toque aqui para reiniciar o app e aplicar.',
-          autoHide: false,
-          onPress: () => {
-            void Updates.reloadAsync();
-          },
-        });
-      } catch (error) {
-        // Falha de rede ao procurar atualização não pode atrapalhar o uso do app.
-        console.warn('Falha ao verificar atualização OTA:', error);
+        Alert.alert(
+          'Atualização disponível',
+          'Uma nova versão foi baixada. Deseja reiniciar o app agora?',
+          [
+            { text: 'Depois', style: 'cancel' },
+            {
+              text: 'Reiniciar agora',
+              style: 'default',
+              onPress: () => {
+                if (isMounted) void Updates.reloadAsync();
+              },
+            },
+          ],
+          { cancelable: true },
+        );
+      } catch {
+        // Falhas de OTA não devem interferir no uso online/offline do app.
+      } finally {
+        verificacaoEmAndamento.current = false;
       }
     };
 
     void verificar();
     return () => {
-      cancelado = true;
+      isMounted = false;
+      verificacaoEmAndamento.current = false;
     };
   }, []);
 }

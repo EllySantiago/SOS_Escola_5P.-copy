@@ -1,6 +1,9 @@
 import { Request, Response } from 'express';
 import { AuthService } from '../services/auth.service';
 import { resetRateLimit, loginRateLimitOptions } from '../middlewares/rateLimit.middleware';
+import jwt from 'jsonwebtoken';
+import { JWT_SECRET } from '../config/env';
+import { revokeToken } from '../lib/redis';
 
 export class AuthController {
   private authService = new AuthService();
@@ -49,7 +52,19 @@ export class AuthController {
     }
   }
 
-  async logout(_req: Request, res: Response) {
+  async logout(req: Request, res: Response) {
+    const token = req.cookies?.authToken
+      || (req as any).headers?.authorization?.split(' ')[1];
+    if (token) {
+      try {
+        const decoded = jwt.verify(token, JWT_SECRET);
+        if (typeof decoded === 'object' && decoded.jti) {
+          await revokeToken(decoded.jti);
+        }
+      } catch {
+        // Logout não expõe detalhes de validação do token.
+      }
+    }
     const cookieAttributes = {
       httpOnly: true,
       secure: process.env.NODE_ENV === 'production',

@@ -133,6 +133,7 @@ export function resetMockDb() {
 }
 
 export const mockPrisma = {
+  $queryRaw: jest.fn(async () => [{ '?column?': 1 }]),
   user: {
     findUnique: jest.fn(async ({ where }: { where: { email?: string; id?: number } }) => {
       if (where.email) {
@@ -274,6 +275,15 @@ export const mockPrisma = {
       }
       return denuncias.splice(idx, 1)[0];
     }),
+  },
+
+  auditLog: {
+    create: jest.fn(async ({ data }: { data: any }) => ({
+      id: 1,
+      ...data,
+      createdAt: new Date(),
+    })),
+    findMany: jest.fn(async () => []),
   },
 };
 

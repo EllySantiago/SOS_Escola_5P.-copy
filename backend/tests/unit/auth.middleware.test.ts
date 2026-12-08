@@ -1,11 +1,15 @@
 import jwt from 'jsonwebtoken';
 import { authenticate } from '../../src/middlewares/auth.middleware';
+import { clearRevocationsForTests, revokeToken } from '../../src/lib/redis';
 import { comoReq, comoRes, criarRes } from './helpers/http';
 
 const segredo = () => process.env.JWT_SECRET as string;
 const denunciante = { id: 1, email: 'denunciante@sos.com', role: 'DENUNCIANTE' };
 
 describe('authenticate: sessão por cookie authToken ou Authorization Bearer', () => {
+  beforeEach(() => {
+    clearRevocationsForTests();
+  });
   it('UN-SESSAO-01: sem token recebe 401 e a rota não executa', () => {
     const res = criarRes();
     const next = jest.fn();
@@ -60,5 +64,21 @@ describe('authenticate: sessão por cookie authToken ou Authorization Bearer', (
 
     expect(next).toHaveBeenCalledTimes(1);
     expect((req as any).user.id).toBe(1);
+  });
+
+  it('rejeita JWT revogado após logout', async () => {
+    const res = criarRes();
+    const next = jest.fn();
+    const token = jwt.sign({ ...denunciante, jti: 'jti-revogado-teste' }, segredo());
+    await revokeToken('jti-revogado-teste');
+
+    await authenticate(
+      comoReq({ cookies: {}, headers: { authorization: `Bearer ${token}` } }),
+      comoRes(res),
+      next,
+    );
+
+    expect(res.status).toHaveBeenCalledWith(401);
+    expect(next).not.toHaveBeenCalled();
   });
 });

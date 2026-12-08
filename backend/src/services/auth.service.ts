@@ -3,6 +3,7 @@ import { LEGAL_DOCUMENT_VERSION } from '../constants/legal';
 import { JWT_SECRET } from '../config/env';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'crypto';
 
 export class AuthService {
   private userRepository = new UserRepository();
@@ -22,7 +23,7 @@ export class AuthService {
 
     await this.userRepository.recordLegalAcceptance(user.id, LEGAL_DOCUMENT_VERSION);
     const token = jwt.sign(
-      { id: user.id, email: user.email, name: user.name, role: user.role },
+      { jti: randomUUID(), id: user.id, email: user.email, name: user.name, role: user.role },
       JWT_SECRET,
       { expiresIn: '24h' },
     );

@@ -34,7 +34,8 @@ export class UserController {
 
   async createGestor(req: Request, res: Response) {
     try {
-      const user = await this.userService.createGestor(req.body);
+      const actor = (req as any).user;
+      const user = await this.userService.createGestor(req.body, actor);
       return res.json({ id: user.id, email: user.email, name: user.name, role: user.role });
     } catch (error) {
       return this.handleCreateError(error, res);
@@ -65,7 +66,8 @@ export class UserController {
         return res.status(400).json({ success: false, error: 'ID inválido.' });
       }
       
-      await this.userService.deleteUser(id);
+      const actor = (req as any).user;
+      await this.userService.deleteUser(id, actor);
       res.json({ success: true, message: 'Usuário deletado com sucesso' });
     } catch (error: unknown) {
       const serviceError = error instanceof Error ? error as Error & { code?: string } : null;

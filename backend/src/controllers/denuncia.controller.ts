@@ -1,5 +1,6 @@
 import { Request, Response } from 'express';
 import { DenunciaService } from '../services/denuncia.service';
+import { AuditService } from '../services/audit.service';
 
 function queryFilter(value: unknown): string | string[] | undefined {
   const values = (Array.isArray(value) ? value : [value])
@@ -13,6 +14,17 @@ function queryFilter(value: unknown): string | string[] | undefined {
 
 export class DenunciaController {
   private denunciaService = new DenunciaService();
+  private auditService = new AuditService();
+
+  async audit(req: Request, res: Response) {
+    try {
+      const limit = req.query.limit === undefined ? 100 : Number(req.query.limit);
+      const logs = await this.auditService.listLatest(limit);
+      res.json({ data: logs });
+    } catch {
+      res.status(500).json({ success: false, error: 'Internal server error' });
+    }
+  }
 
   async list(req: Request, res: Response) {
     try {
@@ -104,7 +116,8 @@ export class DenunciaController {
         return res.status(400).json({ success: false, error: 'ID inválido.' });
       }
       const { situacao } = req.body;
-      const denuncia = await this.denunciaService.updateDenuncia(id, { situacao });
+      const actor = (req as any).user;
+      const denuncia = await this.denunciaService.updateDenuncia(id, { situacao }, actor);
       res.json(denuncia);
     } catch (error: unknown) {
       const serviceError = error instanceof Error ? error as Error & { code?: string } : null;
@@ -127,7 +140,8 @@ export class DenunciaController {
       if (!Number.isInteger(id) || id <= 0) {
         return res.status(400).json({ success: false, error: 'ID inválido.' });
       }
-      await this.denunciaService.deleteDenuncia(id);
+      const actor = (req as any).user;
+      await this.denunciaService.deleteDenuncia(id, actor);
       res.json({ success: true });
     } catch (error: unknown) {
       const serviceError = error instanceof Error ? error as Error & { code?: string } : null;

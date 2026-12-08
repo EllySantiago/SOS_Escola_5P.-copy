@@ -21,12 +21,12 @@ describe('SUT API Tests - Módulo 01: Infraestrutura, Roteamento e Segurança Ba
   });
 
   describe('GET /health - Verificação de Liveness da API', () => {
-    it('CT-INF-01: Deve responder com status 200 e corpo OK confirmando que a API está operacional', async () => {
+    it('CT-INF-01: Deve responder com status 200 e informar saúde da aplicação', async () => {
       const response = await request(app).get('/health');
 
       expect(response.status).toBe(200);
-      expect(response.text).toBe('OK');
-      expect(response.headers['content-type']).toMatch(/text\/html/);
+      expect(response.body.database).toBe('ok');
+      expect(response.headers['content-type']).toMatch(/application\/json/);
     });
   });
 

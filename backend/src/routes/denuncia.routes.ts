@@ -15,6 +15,7 @@ const denunciaCreateRateLimit = createRateLimiter({
 
 router.use(authenticate);
 
+router.get('/auditoria', authorize('GESTOR'), denunciaController.audit.bind(denunciaController));
 router.get('/', authorize('GESTOR'), denunciaController.list.bind(denunciaController));
 router.get('/minhas', denunciaController.getMinhasDenuncias.bind(denunciaController));
 router.get('/:id', denunciaController.getById.bind(denunciaController));

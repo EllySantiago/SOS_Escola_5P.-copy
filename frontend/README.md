@@ -22,7 +22,7 @@ Configure a URL da API:
 NEXT_PUBLIC_API_URL=http://localhost:8000
 ```
 
-Para executar junto com a infraestrutura Docker, prefira seguir o procedimento da raiz do repositório. O Compose já injeta `NEXT_PUBLIC_API_URL=http://localhost:8000` no serviço web.
+Para executar junto com a infraestrutura Docker, prefira seguir o procedimento da raiz do repositório. O Compose já injeta `NEXT_PUBLIC_API_URL=http://localhost:8000` no serviço web e publica o frontend em `http://localhost:3001`.
 
 ## Instalação e execução independente
 
@@ -32,7 +32,7 @@ npm install
 npm run dev
 ```
 
-Acesse `http://localhost:3000`.
+Acesse `http://localhost:3000` nesta execução independente via `npm run dev`.
 
 ## Build de produção
 

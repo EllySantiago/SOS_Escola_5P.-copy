@@ -1,9 +1,11 @@
 import { UserRepository } from '../repositories/user.repository';
 import { LEGAL_DOCUMENT_VERSION } from '../constants/legal';
 import bcrypt from 'bcryptjs';
+import { AuditService } from './audit.service';
 
 export class UserService {
   private userRepository = new UserRepository();
+  private auditService = new AuditService();
 
   private validationError(message: string) {
     return Object.assign(new Error(message), { code: 'VALIDATION_ERROR' });
@@ -34,7 +36,7 @@ export class UserService {
     });
   }
 
-  async createGestor(data: any) {
+  async createGestor(data: any, actor?: { id: number; role: 'DENUNCIANTE' | 'GESTOR' }) {
     const name = typeof data.name === 'string' ? data.name.trim() : '';
     const email = typeof data.email === 'string' ? data.email.trim().toLowerCase() : '';
     const password = typeof data.password === 'string' ? data.password : '';
@@ -50,19 +52,40 @@ export class UserService {
     }
 
     const hashedPassword = await bcrypt.hash(password, 10);
-    return this.userRepository.create({
+    const gestor = await this.userRepository.create({
       name,
       email,
       password: hashedPassword,
       role: 'GESTOR',
     });
+    if (actor?.role === 'GESTOR') {
+      await this.auditService.record({
+        entity: 'User',
+        entityId: gestor.id,
+        action: 'CREATE_GESTOR',
+        actorId: actor.id,
+        actorRole: 'GESTOR',
+        newValue: 'GESTOR',
+      });
+    }
+    return gestor;
   }
 
   async getUsersByRole(role: string) {
     return this.userRepository.findByRole(role);
   }
 
-  async deleteUser(id: number) {
-    return this.userRepository.delete(id);
+  async deleteUser(id: number, actor?: { id: number; role: 'DENUNCIANTE' | 'GESTOR' }) {
+    const deleted = await this.userRepository.delete(id);
+    if (actor?.role === 'GESTOR') {
+      await this.auditService.record({
+        entity: 'User',
+        entityId: id,
+        action: 'DELETE_USER',
+        actorId: actor.id,
+        actorRole: 'GESTOR',
+      });
+    }
+    return deleted;
   }
 }

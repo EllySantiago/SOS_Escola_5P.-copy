@@ -2,6 +2,7 @@ import { DenunciaRepository, type DenunciaFiltros } from '../repositories/denunc
 import { redisGet, redisSet, redisDel, redisKeys } from '../lib/redis';
 import { encrypt, decrypt } from '../lib/crypto';
 import { randomBytes } from 'crypto';
+import { AuditService } from './audit.service';
 
 const validationError = (message: string) =>
   Object.assign(new Error(message), { code: 'VALIDATION_ERROR' });
@@ -59,6 +60,7 @@ function normalizarSituacao(value: unknown): 'Em Andamento' | 'Finalizada' | nul
 
 export class DenunciaService {
   private denunciaRepository = new DenunciaRepository();
+  private auditService = new AuditService();
 
   // Deserializa o campo imagens de string JSON para array
   private parseImagens(d: any) {
@@ -189,7 +191,7 @@ export class DenunciaService {
     return this.parseImagens(denuncia);
   }
 
-  async updateDenuncia(id: number, data: any) {
+  async updateDenuncia(id: number, data: any, actor?: { id: number; role: 'DENUNCIANTE' | 'GESTOR' }) {
     if (!Number.isInteger(id) || id <= 0) {
       throw validationError('ID inválido.');
     }
@@ -206,15 +208,37 @@ export class DenunciaService {
     }
 
     const denuncia = await this.denunciaRepository.update(id, { situacao: destino });
+    if (actor?.role === 'GESTOR') {
+      await this.auditService.record({
+        entity: 'Denuncia',
+        entityId: id,
+        action: 'UPDATE_SITUACAO',
+        actorId: actor.id,
+        actorRole: 'GESTOR',
+        previousValue: atualNormalizada,
+        newValue: destino,
+      });
+    }
     await this.clearCache();
     return this.parseImagens(denuncia);
   }
 
-  async deleteDenuncia(id: number) {
+  async deleteDenuncia(id: number, actor?: { id: number; role: 'DENUNCIANTE' | 'GESTOR' }) {
     if (!Number.isInteger(id) || id <= 0) {
       throw validationError('ID inválido.');
     }
+    const denuncia = await this.denunciaRepository.findById(id);
     await this.denunciaRepository.delete(id);
+    if (actor?.role === 'GESTOR') {
+      await this.auditService.record({
+        entity: 'Denuncia',
+        entityId: id,
+        action: 'DELETE_DENUNCIA',
+        actorId: actor.id,
+        actorRole: 'GESTOR',
+        previousValue: denuncia?.situacao,
+      });
+    }
     await this.clearCache();
   }
 

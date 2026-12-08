@@ -275,6 +275,15 @@ export const mockPrisma = {
       return denuncias.splice(idx, 1)[0];
     }),
   },
+
+  auditLog: {
+    create: jest.fn(async ({ data }: { data: any }) => ({
+      id: 1,
+      ...data,
+      createdAt: new Date(),
+    })),
+    findMany: jest.fn(async () => []),
+  },
 };
 
 export const mockRedisMethods = {

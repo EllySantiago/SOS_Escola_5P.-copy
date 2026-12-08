@@ -19,6 +19,27 @@ if (redis) {
   redis.on('error', (err) => console.error('[Redis] Connection error:', err.message));
 }
 
+const memoryRevocations = new Set<string>();
+
+export async function revokeToken(jti: string, ttlSeconds = 24 * 60 * 60): Promise<void> {
+  memoryRevocations.add(jti);
+  await redisSet(`revoked:jti:${jti}`, '1', ttlSeconds);
+}
+
+export async function isTokenRevoked(jti: string): Promise<boolean> {
+  if (memoryRevocations.has(jti)) return true;
+  const revoked = await redisGet(`revoked:jti:${jti}`);
+  if (revoked === '1') {
+    memoryRevocations.add(jti);
+    return true;
+  }
+  return false;
+}
+
+export function clearRevocationsForTests(): void {
+  memoryRevocations.clear();
+}
+
 
 export async function redisGet(key: string): Promise<string | null> {
   if (!redis) return null;

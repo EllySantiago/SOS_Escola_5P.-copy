@@ -50,6 +50,13 @@ Endereços locais:
 
 Para executar o aplicativo, siga [mobile/README.md](mobile/README.md). Para executar apenas o frontend, consulte [frontend/README.md](frontend/README.md). Para configuração de produção, use variáveis próprias do ambiente e nunca reutilize as credenciais fixas do `docker-compose.yml`.
 
+## Segurança e operação local
+
+- Gere `JWT_SECRET` e `DATA_ENCRYPTION_KEY` com `openssl rand -hex 32`.
+- Configure a raiz `.env.example` para Compose ou `backend/.env` para execução independente.
+- O seed de demonstração é bloqueado em `NODE_ENV=production`, salvo uso explícito de `ALLOW_PROD_SEED=true`.
+- Scripts seguros de backup/restauração estão em `scripts/backup/`; restauração exige confirmação e é bloqueada em produção.
+
 ## Testes
 
 Os scripts de teste disponíveis estão descritos em [package.json](package.json), [docs/testes/gestao-testes.md](docs/testes/gestao-testes.md) e nos READMEs de cada componente. A execução de testes unitários ou de integração HTTP não comprova, por si só, que o aplicativo foi instalado e validado em um aparelho físico.

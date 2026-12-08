@@ -20,13 +20,12 @@ Frontend web Next.js ───────────┘                  └�
 
 | Gravidade | Achado | Impacto e evidência |
 |---|---|---|
-| **Alta** | O backend não valida transições de situação de denúncias neste checkout. | `PATCH /denuncias/:id` encaminha a situação ao serviço, que grava o valor sem validar transição; a criação também aceita situação, protocolo e datas enviados pelo cliente. Uma denúncia finalizada pode ser alterada por chamada direta à API. Corrigir no servidor e testar. |
-| **Alta** | O token web não fica protegido apenas pelo cookie `HttpOnly`. | O login devolve o token no corpo da resposta e o frontend o grava com `js-cookie`, acessível a JavaScript. O cookie `HttpOnly` emitido pelo backend não protege essa cópia. |
-| **Média** | Cache mobile de denúncias fica sem criptografia no AsyncStorage. | O cache melhora leitura sem rede e é separado por usuário, mas dados ficam no aparelho em armazenamento comum. A limpeza no logout/expiração pode falhar e apenas registrar aviso. |
-| **Média** | A segurança de armazenamento do token muda na versão web do app. | Android/iOS usam SecureStore; no web, a implementação usa AsyncStorage. Não considerar essas plataformas equivalentes em proteção. |
-| **Média** | Documentação mobile estava divergente da implementação. | O README dizia que não havia cache offline; o código possui cache. Backlog/TAS diziam que criar gestor não era compatível, mas app e web chamam `/users/gestores`, protegido e implementado no backend. O middleware responde 401 para token ausente/inválido e 403 para perfil sem autorização; alguns textos diziam que token inválido gerava 403. |
-| **Pendência** | A criptografia em repouso cobre somente alguns campos. | Nome identificado e descrição são criptografados; imagens, e-mail, bairro, situação e outros dados não. Conteúdo e fotos também podem identificar quem escolheu denúncia anônima. |
-| **Pendência** | Configuração local não é configuração segura de produção. | `docker-compose.yml` traz credenciais e chaves fixas de desenvolvimento. Segredos próprios, HTTPS, retenção de dados, canal para titulares e resposta a incidentes precisam ser tratados antes de produção. |
+| **Mitigado** | Máquina de estados e dados privilegiados. | `PATCH /denuncias/:id` aceita somente `Em Andamento -> Finalizada`. Criação ignora protocolo, situação, datas e autoria enviados pelo cliente. |
+| **Mitigado** | Sessão web. | Login web usa cookie `HttpOnly`; o frontend não lê/grava o JWT e envia plataforma/CSRF; o middleware usa apenas sinalizadores não-sensíveis para UX. |
+| **Mitigado** | Cache mobile isolado e minimizado. | Chaves usam `cache:v2:<papel>:<id>:<chave>`; imagens são removidas; denúncias anônimas não persistem nome nem userId; logout e expiração limpam o cache. |
+| **Mitigado** | Criptografia em repouso de dados sensíveis. | Nome, descrição e novas imagens usam AES-256-GCM. JSON iniciado por `[` é aceito exclusivamente como registro legado de imagens. |
+| **Mitigado** | Auditoria e revogação. | Eventos administrativos são registrados em `AuditLog`; logout revoga o `jti` no Redis com fallback em memória. |
+| **Pendente** | Operação externa. | Deploy gerenciado, HTTPS, MFA, canais externos de titulares e processo formal de incidentes ainda exigem infraestrutura/validação externa. |
 
 ## O que já está protegido e o que isso não significa
 
@@ -36,7 +35,7 @@ Frontend web Next.js ───────────┘                  └�
 - O app nativo armazena a sessão no SecureStore; o web e o cache de denúncias usam armazenamento acessível no dispositivo/navegador.
 - Há registro de aceite dos documentos legais, mas isso, por si só, não prova conformidade completa com a LGPD.
 
-**Conclusão:** há controles úteis de autenticação, perfil e acesso aos dados, mas ainda não é possível declarar conformidade completa ou prontidão para produção. Prioridades: validar entradas e transições no backend; eliminar a cópia JavaScript do token web; decidir como proteger/minimizar o cache móvel; e completar governança de privacidade, retenção e operação.
+**Homologação local:** backend unitário com 66 testes, mobile com 52 testes, API com 64 testes e integração PostgreSQL local foram executados. Frontend build passou; lint frontend permanece não verde por 23 erros globais. Os quatro pilares são considerados parcialmente atendidos, exceto Autenticidade, que foi comprovada localmente de forma integral para o escopo acadêmico. Publicação, HTTPS gerenciado, MFA, lojas e infraestrutura externa continuam limitações.
 
 ## Documentação por finalidade
 

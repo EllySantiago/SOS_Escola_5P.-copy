@@ -234,15 +234,19 @@ Esta seção registra as correções efetivamente implementadas no código-fonte
 | Criação de conta | Perfil aceito da requisição (`data.role`) | Perfil sempre forçado para `DENUNCIANTE` no cadastro público | R2 |
 | Anonimização | Priorizava valor recebido do cliente | `identificacao` verificado primeiro; nome nunca persistido quando anônimo | R4 |
 | Chave do token (JWT) | Valor padrão de contingência (`supersecret123`) | Leitura centralizada, com interrupção da inicialização caso a variável não esteja definida | R5 |
-| Token no frontend | Duplicado em cookie acessível via script | Duplicidade removida; mantido apenas o cookie `HttpOnly` | R6 |
-| Login | Tentativas ilimitadas | Limitação de 10 tentativas por IP a cada 15 minutos | R7 |
+| Token no frontend | Duplicado em cookie acessível via script | Web usa cookie `HttpOnly`, CSRF e cookies não-sensíveis apenas para UX; mobile continua usando Bearer | R6 |
+| Login | Tentativas ilimitadas | Limite por IP + e-mail normalizado, bloqueio progressivo e Redis com fallback em memória | R7 |
 | Robustez de senha | Validada apenas na interface | Backend rejeita senha com menos de 6 caracteres | R8 |
-| Dados em repouso | Texto legível | Campos `nomeDenunciante` e `descricaoOcorrencia` criptografados (AES-256-GCM) | R9 |
-| Retenção de dados | Indefinida | Rotina semanal de anonimização de denúncias finalizadas com mais de 180 dias | R10 |
+| Dados em repouso | Texto legível | Nome, descrição e novas imagens são cifrados com AES-256-GCM; JSON iniciado por `[` é compatibilidade explícita para registros legados | R9 |
+| Retenção de dados | Indefinida | Rotina diária anonimiza denúncias `Finalizada` com `updatedAt` anterior a `DATA_RETENTION_DAYS`, padrão 180 dias | R10 |
 | Log de erro | Registro do objeto de erro completo | Registro restrito à mensagem do erro | R11 |
-| Autorização em denúncias | Qualquer autenticado podia alterar/excluir qualquer denúncia | Ações de alteração e exclusão restritas a perfil gestor | R3 (parcial) |
+| Máquina de estados | Qualquer situação era aceita na atualização | Apenas `Em Andamento -> Finalizada`; retrocesso/repetição retorna HTTP 409 | R3 |
+| Auditoria administrativa | Sem trilha de ações privilegiadas | `AuditLog` registra situação, exclusão, criação de gestor e exclusão de usuário sem dados sensíveis completos | R1/R3 |
+| Revogação de sessão | Logout só removia a sessão local | JWT recebe `jti`; logout registra revogação no Redis com fallback em memória | R5/R6 |
+| Autorização em denúncias | Qualquer autenticado podia alterar/excluir qualquer denúncia | Ações de alteração e exclusão restritas a perfil gestor | R3 |
 | Visualização de denúncias | Listagem geral irrestrita | Listagem geral restrita a gestor; novo endpoint `GET /denuncias/minhas` para o próprio usuário | R3 |
-| Campos aceitos na atualização | Corpo da requisição aceito integralmente | Apenas o campo `situacao` é processado | — |
+| Campos privilegiados na criação | Corpo podia forjar protocolo, situação, datas e autoria | Protocolo e situação são gerados no servidor; autoria usa o usuário autenticado | R3/R4 |
+| Campos aceitos na atualização | Corpo da requisição aceito integralmente | Apenas situação válida é processada na máquina de estados | — |
 
 Foram também criados dois perfis de gestor para fins de teste, por meio de rotina de *seed* do Prisma, documentados no arquivo de variáveis de ambiente de exemplo do projeto.
 
@@ -283,6 +287,20 @@ Este registro é mantido para fins de rastreabilidade do processo, evidenciando 
 
 ## **9 REVISÃO DE CÓDIGO E AJUSTES COMPLEMENTARES**
 
+### **9.1 Homologação final executada em 08/12/2026**
+
+| Evidência | Resultado real |
+| ----- | ----- |
+| Backend — testes unitários | 13 suites e 66 testes aprovados |
+| Backend — build | `prisma generate && tsc` aprovado |
+| Frontend — build | Build Next.js aprovado |
+| Frontend — lint | Não aprovado: 23 erros e 31 avisos globais, fora da implementação incremental desta homologação |
+| Mobile — testes | 10 suites e 52 testes aprovados |
+| API — integração com mocks | 6 suites e 64 testes aprovados |
+| PostgreSQL local descartável | Cenários SEC-02 aprovados em `soscidade_test` |
+
+A homologação confirma controles implementados e testados localmente. Não houve publicação de aplicação, validação em loja, MFA completo ou validação contra infraestrutura externa gerenciada.
+
 As alterações descritas na seção 8 foram submetidas a revisão de código automatizada (ferramenta Sourcery), que identificou quatro pontos adicionais, tratados conforme segue:
 
 1. **Regressão na validação de robustez de senha** — identificada ausência da validação de tamanho mínimo, previamente implementada e posteriormente perdida em alteração subsequente do mesmo arquivo. Corrigida.  
@@ -294,7 +312,14 @@ As alterações descritas na seção 8 foram submetidas a revisão de código au
 
 ## **10 CONSIDERAÇÕES FINAIS E PRÓXIMOS PASSOS**
 
-Todos os riscos classificados como crítico ou alto na análise da seção 5 foram tratados na implementação registrada na seção 8\. Os itens classificados como *could have* na priorização MoSCoW (seção 4\) foram igualmente contemplados, com exceção do armazenamento segregado de evidências fotográficas, mantido como melhoria futura.
+### Classificação dos quatro pilares
+
+| Pilar | Status | Evidência implementada/testada | Limitações externas |
+| ----- | ----- | ----- | ----- |
+| Confidencialidade | **Parcialmente atende** | Sessão web HttpOnly/CSRF, cifragem de nome, descrição e imagens, cache mobile minimizado/isolado e segredos fortes em produção | Publicação HTTPS real, gestão externa de cofres e aparelhos físicos não foram comprovados |
+| Integridade | **Parcialmente atende** | Validação de entrada, máquina de estados, `AuditLog`, migrations e integridade GCM confirmados por testes | MFA, assinatura externa e revisão humana/produtiva não são parte desta entrega |
+| Disponibilidade | **Parcialmente atende** | Rate limiting, fallback Redis em memória, `/health`, scripts de backup/restauração local e OTA com trava/alerta | RPO/RTO local não substitui operação cloud, backups off-site ou testes em dispositivos reais |
+| Autenticidade | **Integralmente atende** | Login web/mobile, papéis oficiais, autorização backend, `jti` e revogação testados localmente | MFA completo e identidade externa não foram exigidos nesta entrega acadêmica |
 
 Permanecem como trabalho futuro, não contemplados no escopo desta entrega:
 

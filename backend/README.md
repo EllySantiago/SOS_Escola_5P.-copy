@@ -30,6 +30,8 @@ Crie `backend/.env` a partir de `.env.example` quando executar o backend fora do
 | `FRONTEND_URL` | Origem/origens web autorizadas pelo CORS, separadas por vírgula |
 | `PORT` | Porta HTTP; padrão documentado no Compose: `8000` |
 | `NODE_ENV` | Ambiente de execução |
+| `DATA_RETENTION_DAYS` | Prazo de retenção LGPD; padrão `180` |
+| `ALLOW_PROD_SEED` | Só permite seed em produção quando exatamente `true` |
 
 Não publique `.env`, senhas, tokens, chaves privadas ou credenciais de serviços. Os valores do `docker-compose.yml` são exclusivamente para desenvolvimento local.
 
@@ -80,6 +82,20 @@ npm run test:coverage
 ```
 
 Na raiz, os comandos de gestão de testes também estão disponíveis em `package.json`. Testes unitários não substituem a validação integrada com PostgreSQL/Redis e os fluxos de interface.
+
+## Backup e restauração local
+
+Os scripts estão em `scripts/backup/`:
+
+```bash
+DATABASE_URL="postgresql://postgres:password@127.0.0.1:5432/soscidade_test" \
+  bash scripts/backup/backup-db.sh
+
+NODE_ENV=development RESTORE_CONFIRMATION=RESTORE \
+  bash scripts/backup/restore-db.sh <arquivo.dump> <DATABASE_URL-alvo>
+```
+
+A restauração é bloqueada em `NODE_ENV=production`. Metas acadêmicas: RPO de até 24 horas e RTO de até 2 horas para ambiente local.
 
 ## Referências
 

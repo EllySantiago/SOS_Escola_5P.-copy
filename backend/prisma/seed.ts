@@ -4,6 +4,12 @@ import { encrypt } from '../src/lib/crypto';
 
 const prisma = new PrismaClient();
 
+export function assertSeedAllowed(env: NodeJS.ProcessEnv = process.env): void {
+  if (env.NODE_ENV === 'production' && env.ALLOW_PROD_SEED !== 'true') {
+    throw new Error('Seed bloqueado em produção. Use ALLOW_PROD_SEED=true somente com autorização explícita.');
+  }
+}
+
 const gestores = [
   {
     name: 'Gestor Teste 1',
@@ -112,11 +118,22 @@ async function main() {
   }
 }
 
-main()
-  .catch((error) => {
-    console.error('Erro ao criar usuários gestores de teste:', error);
+if (require.main === module) {
+  try {
+    assertSeedAllowed();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : 'Falha ao validar seed');
     process.exitCode = 1;
-  })
-  .finally(async () => {
-    await prisma.$disconnect();
-  });
+  }
+
+  if (process.exitCode !== 1) {
+    main()
+      .catch((error) => {
+        console.error('Erro ao criar usuários gestores de teste:', error);
+        process.exitCode = 1;
+      })
+      .finally(async () => {
+        await prisma.$disconnect();
+      });
+  }
+}

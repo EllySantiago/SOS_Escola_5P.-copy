@@ -3,7 +3,8 @@
 
 - **APK (Android):** [Baixar na pasta do Drive](https://drive.google.com/drive/folders/1tY17Ch1BLtt87c6OOn8fbTwHzvn1P_8y?usp=sharing)
 - **API (Render):** https://sos-cidade-api.onrender.com
-
+- **link deploy(vercel):** https://sos-escola-5-p-copy.vercel.app
+  
 Sistema de registro e acompanhamento de denúncias urbanas, com foco em ocorrências de zeladoria na cidade do Recife. O cidadão registra uma ocorrência e pode acompanhar seu andamento; gestores consultam e atualizam os atendimentos conforme suas permissões.
 
 ## Documentação por componente
@@ -50,6 +51,18 @@ Endereços locais:
 - Health check: `http://localhost:8000/health`
 
 Para executar o aplicativo, siga [mobile/README.md](mobile/README.md). Para executar apenas o frontend, consulte [frontend/README.md](frontend/README.md). Para configuração de produção, use variáveis próprias do ambiente e nunca reutilize as credenciais fixas do `docker-compose.yml`.
+
+## Contas locais de demonstração
+
+O seed local da API cria contas de teste:
+
+| Perfil | E-mail | Senha |
+|---|---|---|
+| Gestor | `gestor1.teste@soscidade.com` | `Teste@123` |
+| Gestor | `gestor2.teste@soscidade.com` | `Teste@123` |
+| Denunciante | `denunciante.teste@soscidade.com` | `Teste@123` |
+
+Use essas contas somente no ambiente local. Não reutilize essas credenciais em produção. Para demonstrar o cadastro, use um e-mail de teste controlado e aceite os documentos legais apresentados na tela.
 
 ## Segurança e operação local
 

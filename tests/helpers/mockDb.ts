@@ -134,6 +134,30 @@ export function resetMockDb() {
 
 export const mockPrisma = {
   $queryRaw: jest.fn(async () => [{ '?column?': 1 }]),
+  $transaction: jest.fn(async (operation: (transaction: any) => Promise<unknown>) =>
+    operation({
+      user: {
+        findUnique: async ({ where }: { where: { id: number } }) => {
+          const user = users.find((item) => item.id === where.id);
+          return user ? { id: user.id, role: user.role } : null;
+        },
+        count: async ({ where }: { where: { role: string } }) =>
+          users.filter((item) => item.role === where.role).length,
+        delete: async ({ where }: { where: { id: number } }) =>
+          mockPrisma.user.delete({ where }),
+      },
+      denuncia: {
+        updateMany: async ({ where, data }: { where: { userId: number }; data: Partial<MockDenuncia> }) => {
+          const matching = denuncias.filter((item) => item.userId === where.userId);
+          matching.forEach((item) => Object.assign(item, data, { updatedAt: new Date() }));
+          return { count: matching.length };
+        },
+      },
+      auditLog: {
+        create: async ({ data }: { data: any }) => mockPrisma.auditLog.create({ data }),
+      },
+    }),
+  ),
   user: {
     findUnique: jest.fn(async ({ where }: { where: { email?: string; id?: number } }) => {
       if (where.email) {

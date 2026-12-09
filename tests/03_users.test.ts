@@ -144,6 +144,48 @@ describe('SUT API Tests - Módulo 03: Gestão de Usuários (/users)', () => {
     });
   });
 
+  describe('POST /users/gestores - Criação de gestor', () => {
+    it('CT-USR-14: Gestor autenticado pode criar outro gestor com auditoria', async () => {
+      const response = await request(app)
+        .post('/users/gestores')
+        .set('Authorization', getBearerHeader(tokenGestor))
+        .send({
+          email: 'novo.gestor@sos.com',
+          name: 'Novo Gestor',
+          password: 'senha-forte-123',
+        });
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        email: 'novo.gestor@sos.com',
+        name: 'Novo Gestor',
+        role: 'GESTOR',
+      });
+      expect(response.body).not.toHaveProperty('password');
+      expect(mockPrisma.auditLog.create).toHaveBeenCalledWith(expect.objectContaining({
+        data: expect.objectContaining({
+          entity: 'User',
+          action: 'CREATE_GESTOR',
+          actorRole: 'GESTOR',
+        }),
+      }));
+    });
+
+    it('CT-USR-15: DENUNCIANTE recebe 403 e não cria gestor', async () => {
+      const response = await request(app)
+        .post('/users/gestores')
+        .set('Authorization', getBearerHeader(tokenDenunciante))
+        .send({
+          email: 'negado.gestor@sos.com',
+          name: 'Gestor Negado',
+          password: 'senha-forte-123',
+        });
+
+      expect(response.status).toBe(403);
+      expect(mockPrisma.user.create).not.toHaveBeenCalled();
+    });
+  });
+
   describe('DELETE /users/:id - Remoção de Usuário', () => {
     it('CT-USR-07: Deve remover usuário existente quando fornecido ID numérico válido', async () => {
       const response = await request(app)
@@ -179,6 +221,15 @@ describe('SUT API Tests - Módulo 03: Gestão de Usuários (/users)', () => {
         success: false,
         error: 'Usuário não encontrado.',
       });
+    });
+  });
+
+  describe('DELETE /users/me - Exclusão da própria conta', () => {
+    it('CT-USR-16: Deve responder 401 sem autenticação', async () => {
+      const response = await request(app).delete('/users/me');
+
+      expect(response.status).toBe(401);
+      expect(response.body).toEqual({ success: false, error: 'Unauthorized' });
     });
   });
 

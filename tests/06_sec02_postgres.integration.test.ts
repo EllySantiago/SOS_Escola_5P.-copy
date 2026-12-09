@@ -27,16 +27,19 @@ const prisma = new PrismaClient({
 
 describe('SEC-02 integração real HTTP + PostgreSQL', () => {
   beforeAll(async () => {
+    await prisma.auditLog.deleteMany();
     await prisma.denuncia.deleteMany();
     await prisma.user.deleteMany();
   });
 
   beforeEach(async () => {
+    await prisma.auditLog.deleteMany();
     await prisma.denuncia.deleteMany();
     await prisma.user.deleteMany();
   });
 
   afterAll(async () => {
+    await prisma.auditLog.deleteMany();
     await prisma.denuncia.deleteMany();
     await prisma.user.deleteMany();
     await prisma.$disconnect();
@@ -158,6 +161,227 @@ describe('SEC-02 integração real HTTP + PostgreSQL', () => {
       .send({ situacao: 'Finalizada' });
 
     expect(forbidden.status).toBe(403);
+  });
+
+  it('DELETE /users/me remove denunciante, anonimiza denúncias e registra auditoria', async () => {
+    const { denunciante } = await criarUsuarios();
+    await prisma.denuncia.create({
+      data: {
+        tipoDenuncia: 'Buraco na Via',
+        identificacao: true,
+        nomeDenunciante: denunciante.name,
+        userId: denunciante.id,
+        bairroOcorrencia: 'Boa Viagem',
+        descricaoOcorrencia: 'Denúncia vinculada à conta removida',
+        dataOcorrencia: '2026-12-08',
+        protocolo: 'SOS-2026-SELF001',
+      },
+    });
+    const token = generateDenuncianteToken({
+      id: denunciante.id,
+      email: denunciante.email,
+      name: denunciante.name,
+    });
+
+    const response = await supertest(app)
+      .delete('/users/me')
+      .set('Authorization', getBearerHeader(token));
+
+    expect(response.status).toBe(200);
+    expect(await prisma.user.findUnique({ where: { id: denunciante.id } })).toBeNull();
+    expect(await prisma.denuncia.findUnique({ where: { protocolo: 'SOS-2026-SELF001' } }))
+      .toMatchObject({
+        identificacao: false,
+        nomeDenunciante: '',
+        userId: null,
+      });
+    expect(await prisma.auditLog.findFirst({
+      where: {
+        entity: 'User',
+        entityId: denunciante.id,
+        action: 'DELETE_USER_SELF',
+        actorId: denunciante.id,
+        actorRole: 'DENUNCIANTE',
+      },
+    })).not.toBeNull();
+  });
+
+  it('DELETE /users/me permite gestor sair quando outro gestor permanece', async () => {
+    const { gestor } = await criarUsuarios();
+    const outroGestor = await prisma.user.create({
+      data: {
+        email: 'integracao.outro-gestor@sos.local',
+        name: 'Outro Gestor',
+        password: 'hash-de-teste',
+        role: 'GESTOR',
+      },
+    });
+    const token = generateGestorToken({
+      id: gestor.id,
+      email: gestor.email,
+      name: gestor.name,
+    });
+
+    const response = await supertest(app)
+      .delete('/users/me')
+      .set('Authorization', getBearerHeader(token));
+
+    expect(response.status).toBe(200);
+    expect(await prisma.user.findUnique({ where: { id: gestor.id } })).toBeNull();
+    expect(await prisma.user.findUnique({ where: { id: outroGestor.id } })).not.toBeNull();
+    expect(await prisma.auditLog.findFirst({
+      where: { action: 'DELETE_USER_SELF', actorId: gestor.id, actorRole: 'GESTOR' },
+    })).not.toBeNull();
+  });
+
+  it('DELETE /users/me bloqueia a exclusão do último gestor ativo', async () => {
+    const { gestor } = await criarUsuarios();
+    await prisma.user.delete({ where: { id: gestor.id } });
+    const unicoGestor = await prisma.user.create({
+      data: {
+        email: 'integracao.unico-gestor@sos.local',
+        name: 'Único Gestor',
+        password: 'hash-de-teste',
+        role: 'GESTOR',
+      },
+    });
+    const token = generateGestorToken({
+      id: unicoGestor.id,
+      email: unicoGestor.email,
+      name: unicoGestor.name,
+    });
+
+    const response = await supertest(app)
+      .delete('/users/me')
+      .set('Authorization', getBearerHeader(token));
+
+    expect(response.status).toBe(400);
+    expect(await prisma.user.findUnique({ where: { id: unicoGestor.id } })).not.toBeNull();
+    expect(await prisma.auditLog.findFirst({
+      where: { action: 'DELETE_USER_SELF', actorId: unicoGestor.id },
+    })).toBeNull();
+  });
+
+  it('DELETE /users/me exige autenticação', async () => {
+    const response = await supertest(app).delete('/users/me');
+
+    expect(response.status).toBe(401);
+  });
+
+  it('POST /users/gestores autoriza gestor, registra e lista o novo gestor', async () => {
+    const { gestor } = await criarUsuarios();
+    const token = generateGestorToken({
+      id: gestor.id,
+      email: gestor.email,
+      name: gestor.name,
+    });
+    const payload = {
+      email: 'novo.gestor.integracao@sos.local',
+      name: 'Novo Gestor Integração',
+      password: 'senha-forte-123',
+    };
+
+    const created = await supertest(app)
+      .post('/users/gestores')
+      .set('Authorization', getBearerHeader(token))
+      .send(payload);
+
+    expect(created.status).toBe(200);
+    expect(created.body).toMatchObject({
+      email: payload.email,
+      name: payload.name,
+      role: 'GESTOR',
+    });
+    const listed = await supertest(app)
+      .get('/users?role=GESTOR')
+      .set('Authorization', getBearerHeader(token));
+    expect(listed.status).toBe(200);
+    expect(listed.body).toEqual(expect.arrayContaining([
+      expect.objectContaining({ email: payload.email, role: 'GESTOR' }),
+    ]));
+    expect(await prisma.auditLog.findFirst({
+      where: {
+        entity: 'User',
+        entityId: created.body.id,
+        action: 'CREATE_GESTOR',
+        actorId: gestor.id,
+      },
+    })).not.toBeNull();
+  });
+
+  it('POST /users/gestores bloqueia denunciante com 403', async () => {
+    const { denunciante } = await criarUsuarios();
+    const token = generateDenuncianteToken({
+      id: denunciante.id,
+      email: denunciante.email,
+      name: denunciante.name,
+    });
+
+    const response = await supertest(app)
+      .post('/users/gestores')
+      .set('Authorization', getBearerHeader(token))
+      .send({
+        email: 'nao-autorizado@sos.local',
+        name: 'Não Autorizado',
+        password: 'senha-forte-123',
+      });
+
+    expect(response.status).toBe(403);
+    expect(await prisma.user.findUnique({ where: { email: 'nao-autorizado@sos.local' } }))
+      .toBeNull();
+  });
+
+  it('PATCH atualiza prioridade e status; a listagem de denúncias inclui as prioritárias', async () => {
+    const { gestor, denunciante } = await criarUsuarios();
+    const prioritizada = await prisma.denuncia.create({
+      data: {
+        tipoDenuncia: 'Iluminação Pública',
+        identificacao: true,
+        nomeDenunciante: denunciante.name,
+        userId: denunciante.id,
+        bairroOcorrencia: 'Várzea',
+        descricaoOcorrencia: 'Poste apagado prioritário',
+        dataOcorrencia: '2026-12-08',
+        protocolo: 'SOS-2026-PRIOR001',
+      },
+    });
+    await prisma.denuncia.create({
+      data: {
+        tipoDenuncia: 'Buraco na Via',
+        identificacao: false,
+        nomeDenunciante: '',
+        bairroOcorrencia: 'Centro',
+        descricaoOcorrencia: 'Buraco sem prioridade',
+        dataOcorrencia: '2026-12-08',
+        protocolo: 'SOS-2026-NORM001',
+      },
+    });
+    const token = generateGestorToken({
+      id: gestor.id,
+      email: gestor.email,
+      name: gestor.name,
+    });
+
+    const response = await supertest(app)
+      .patch(`/denuncias/${prioritizada.id}`)
+      .set('Authorization', getBearerHeader(token))
+      .send({ situacao: 'Finalizada', prioritaria: true });
+
+    expect(response.status).toBe(200);
+    expect(response.body).toMatchObject({ situacao: 'Finalizada', prioritaria: true });
+    const listed = await supertest(app)
+      .get('/denuncias')
+      .set('Authorization', getBearerHeader(token));
+    expect(listed.status).toBe(200);
+    expect(listed.body.data).toEqual(expect.arrayContaining([
+      expect.objectContaining({ protocolo: 'SOS-2026-PRIOR001', prioritaria: true }),
+    ]));
+    expect(listed.body.data).not.toEqual(expect.arrayContaining([
+      expect.objectContaining({ protocolo: 'SOS-2026-NORM001', prioritaria: true }),
+    ]));
+    expect(await prisma.auditLog.findFirst({
+      where: { entity: 'Denuncia', entityId: prioritizada.id, action: 'UPDATE_PRIORITY' },
+    })).not.toBeNull();
   });
 
   it('valida IDs e imagens inválidas', async () => {

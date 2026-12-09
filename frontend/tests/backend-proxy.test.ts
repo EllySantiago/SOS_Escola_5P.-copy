@@ -42,7 +42,7 @@ describe("proxy same-origin do backend", () => {
     );
   });
 
-  it("repasseia método, query, headers e body ao backend e retorna set-cookie", async () => {
+  it("repassa método, query, headers e body ao backend e retorna set-cookie", async () => {
     const request = new NextRequest("http://localhost/api/backend/auth/login?source=web", {
       method: "POST",
       headers: {

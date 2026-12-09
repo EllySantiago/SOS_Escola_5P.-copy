@@ -6,7 +6,7 @@
     "test": "npm --prefix tests test",
     "test:coverage": "node scripts/test-management/run.cjs api",
     "test:unit": "npm run test:unit:frontend && npm run test:unit:backend && npm run test:unit:mobile",
-    "test:unit:frontend": "node scripts/test-management/run.cjs frontend",
+    "test:unit:frontend": "node scripts/test-management/run.cjs frontend && npm --prefix frontend run test:unit",
     "test:unit:backend": "node scripts/test-management/run.cjs backend",
     "test:unit:mobile": "npm --prefix mobile run test:ci",
     "test:api": "node scripts/test-management/run.cjs api",
@@ -19,5 +19,11 @@
     "test:review": "node scripts/test-management/review.cjs",
     "test:diagnostic": "node scripts/test-management/run.cjs",
     "test:quarantine": "node scripts/test-management/quarantine.cjs"
+  },
+  "devDependencies": {
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.3.3",
+    "jsdom": "^31.0.1",
+    "vitest": "^5.1.2"
   }
 }

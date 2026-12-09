@@ -17,6 +17,7 @@ import { Input } from "@/src/components/ui/input";
 import { Button } from "@/src/components/ui/button";
 import { useAuthStore } from "@/src/store/useAuthStore";
 import { ConsentAgreement } from "@/src/components/consent-agreement";
+import { useRouter } from "next/navigation";
 
 const formSchema = z.object({
   email: z.string().email({ message: "Por favor, insira um email válido." }),
@@ -35,6 +36,7 @@ export const LoginForm = () => {
   });
 
   const { login } = useAuthStore();
+  const router = useRouter();
   const [isLoading, setIsLoading] = useState(false);
 
   const onSubmit = async (data: z.infer<typeof formSchema>) => {
@@ -48,7 +50,7 @@ export const LoginForm = () => {
         toast.success("Login realizado com sucesso! Bem-vindo de volta.");
 
         const destination = result.role === 'GESTOR' ? '/dashboard' : '/homepage-denunciante';
-        window.location.replace(destination);
+        router.replace(destination);
       } else {
         const errorMsg = result.error || "";
         if (errorMsg.toLowerCase().includes("invalid credentials") || errorMsg.toLowerCase().includes("invalid login credentials")) {

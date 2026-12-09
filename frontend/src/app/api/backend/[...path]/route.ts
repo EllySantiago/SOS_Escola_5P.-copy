@@ -1,70 +1,79 @@
-import { NextRequest, NextResponse } from "next/server";
+import type { NextRequest } from "next/server";
 
-const BACKEND_URL = (
-  process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000"
-).replace(/\/$/, "");
+const backendUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+const forwardedRequestHeaders = [
+  "accept",
+  "authorization",
+  "content-type",
+  "cookie",
+  "x-client-platform",
+  "x-csrf-protection",
+];
+const hopByHopHeaders = new Set([
+  "connection",
+  "keep-alive",
+  "proxy-authenticate",
+  "proxy-authorization",
+  "te",
+  "trailer",
+  "transfer-encoding",
+  "upgrade",
+]);
 
-async function proxyRequest(
-  request: NextRequest,
-  context: { params: Promise<{ path: string[] }> }
-) {
+type RouteContext = {
+  params: Promise<{ path: string[] }>;
+};
+
+async function proxy(request: NextRequest, context: RouteContext) {
   const { path } = await context.params;
-  const search = request.nextUrl.search;
-  const targetUrl = `${BACKEND_URL}/${path.join("/")}${search}`;
+  const target = new URL(
+    path.map((segment) => encodeURIComponent(segment)).join("/"),
+    backendUrl.endsWith("/") ? backendUrl : `${backendUrl}/`,
+  );
+  target.search = new URL(request.url).search;
 
   const headers = new Headers();
-  const forwardHeaders = [
-    "content-type",
-    "authorization",
-    "cookie",
-    "x-client-platform",
-    "x-csrf-protection",
-    "accept",
-  ];
-
-  for (const name of forwardHeaders) {
+  for (const name of forwardedRequestHeaders) {
     const value = request.headers.get(name);
-    if (value) headers.set(name, value);
+    if (value !== null) headers.set(name, value);
   }
 
-  const hasBody = !["GET", "HEAD"].includes(request.method.toUpperCase());
-  const body = hasBody ? await request.text() : undefined;
+  const method = request.method.toUpperCase();
+  const body = method === "GET" || method === "HEAD"
+    ? undefined
+    : await request.arrayBuffer();
+  const upstream = await fetch(target, { method, headers, body, redirect: "manual" });
 
-  const backendResponse = await fetch(targetUrl, {
-    method: request.method,
-    headers,
-    body,
-    redirect: "manual",
+  const responseHeaders = new Headers();
+  upstream.headers.forEach((value, name) => {
+    if (name !== "set-cookie" && !hopByHopHeaders.has(name)) {
+      responseHeaders.set(name, value);
+    }
   });
 
-  const responseBody = await backendResponse.arrayBuffer();
-  const nextResponse = new NextResponse(responseBody, {
-    status: backendResponse.status,
-    statusText: backendResponse.statusText,
+  const headersWithCookieAccess = upstream.headers as Headers & {
+    getSetCookie?: () => string[];
+  };
+  const cookies = headersWithCookieAccess.getSetCookie?.() ?? (
+    upstream.headers.get("set-cookie")
+      ? [upstream.headers.get("set-cookie")!]
+      : []
+  );
+  for (const cookie of cookies) responseHeaders.append("set-cookie", cookie);
+
+  return new Response(upstream.body, {
+    status: upstream.status,
+    statusText: upstream.statusText,
+    headers: responseHeaders,
   });
-
-  const contentType = backendResponse.headers.get("content-type");
-  if (contentType) {
-    nextResponse.headers.set("content-type", contentType);
-  }
-
-  const getSetCookie = (
-    backendResponse.headers as Headers & { getSetCookie?: () => string[] }
-  ).getSetCookie;
-  const setCookies =
-    typeof getSetCookie === "function"
-      ? getSetCookie.call(backendResponse.headers)
-      : [];
-
-  for (const cookie of setCookies) {
-    nextResponse.headers.append("set-cookie", cookie);
-  }
-
-  return nextResponse;
 }
 
-export const GET = proxyRequest;
-export const POST = proxyRequest;
-export const PUT = proxyRequest;
-export const PATCH = proxyRequest;
-export const DELETE = proxyRequest;
+export {
+  proxy as DELETE,
+  proxy as GET,
+  proxy as HEAD,
+  proxy as OPTIONS,
+  proxy as PATCH,
+  proxy as POST,
+  proxy as PUT,
+};

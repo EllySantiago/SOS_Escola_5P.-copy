@@ -6,7 +6,7 @@
     "test": "npm --prefix tests test",
     "test:coverage": "node scripts/test-management/run.cjs api",
     "test:unit": "npm run test:unit:frontend && npm run test:unit:backend && npm run test:unit:mobile",
-    "test:unit:frontend": "node scripts/test-management/run.cjs frontend",
+    "test:unit:frontend": "node scripts/test-management/run.cjs frontend && npm --prefix frontend run test:unit",
     "test:unit:backend": "node scripts/test-management/run.cjs backend",
     "test:unit:mobile": "npm --prefix mobile run test:ci",
     "test:api": "node scripts/test-management/run.cjs api",

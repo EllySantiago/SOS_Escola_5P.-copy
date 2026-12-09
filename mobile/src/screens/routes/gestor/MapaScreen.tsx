@@ -24,6 +24,7 @@ import LoadingState from '@/components/feedback/LoadingState';
 import ErrorState from '@/components/feedback/ErrorState';
 import DenunciaMapMarker from '@/components/denuncia/DenunciaMapMarker';
 import DenunciaMapDetail from '@/components/denuncia/DenunciaMapDetail';
+import IllustrativeRecifeMap from '@/components/denuncia/IllustrativeRecifeMap';
 import WebMapFallback from '@/components/denuncia/WebMapFallback';
 
 type MapModule = typeof import('react-native-maps');
@@ -83,9 +84,8 @@ export default function MapaScreen() {
     setMapReady(false);
     setMapError(null);
 
-    if (Platform.OS === 'android' && !googleMapsApiKeyConfigured) {
+    if (!googleMapsApiKeyConfigured) {
       setMapComponents(null);
-      setMapError('Configure GOOGLE_MAPS_API_KEY no ambiente de build e gere um novo APK.');
       return;
     }
 
@@ -164,6 +164,8 @@ export default function MapaScreen() {
           onRetry={fetchDenuncias}
           style={styles.errorState}
         />
+      ) : !googleMapsApiKeyConfigured ? (
+        <IllustrativeRecifeMap denuncias={filtered} onSelect={handleSelect} />
       ) : Platform.OS === 'web' ? (
         <WebMapFallback denuncias={filtered} onSelect={handleSelect} />
       ) : mapError ? (

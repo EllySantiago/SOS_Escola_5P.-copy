@@ -3,12 +3,21 @@ import { redisGet, redisSet, redisDel, redisKeys } from '../lib/redis';
 import { encrypt, decrypt } from '../lib/crypto';
 import { randomBytes } from 'crypto';
 import { AuditService } from './audit.service';
+import { BAIRROS_RECIFE } from '../constants/bairros';
 
 const validationError = (message: string) =>
   Object.assign(new Error(message), { code: 'VALIDATION_ERROR' });
 
 const stateError = (message: string) =>
   Object.assign(new Error(message), { code: 'STATE_TRANSITION_INVALID' });
+
+function validarBairros(value: string | string[] | undefined): void {
+  if (value === undefined) return;
+  const bairros = Array.isArray(value) ? value : [value];
+  if (bairros.some((bairro) => !BAIRROS_RECIFE.includes(bairro))) {
+    throw validationError('Bairro inválido. Selecione um dos bairros oficiais do Recife.');
+  }
+}
 
 function gerarProtocolo(): string {
   const ano = new Date().getFullYear();
@@ -128,6 +137,7 @@ export class DenunciaService {
     if (!Number.isInteger(page) || page <= 0 || !Number.isInteger(limit) || limit <= 0 || limit > 100) {
       throw validationError('Paginação inválida.');
     }
+    validarBairros(filtros.bairroOcorrencia);
     const hasFilters = Object.values(filtros).some(Boolean);
     const filterKey = hasFilters
       ? `:${JSON.stringify({
@@ -185,6 +195,8 @@ export class DenunciaService {
         throw validationError(`Campo obrigatório inválido: ${campo}.`);
       }
     }
+    const bairroOcorrencia = data.bairroOcorrencia.trim();
+    validarBairros(bairroOcorrencia);
     validarImagens(data.imagens);
 
     const protocolo = gerarProtocolo();
@@ -197,7 +209,7 @@ export class DenunciaService {
         ? encrypt(requester?.name || requester?.email || '')
         : '',
       user: requester?.id ? { connect: { id: requester.id } } : undefined,
-      bairroOcorrencia: data.bairroOcorrencia,
+      bairroOcorrencia,
       descricaoOcorrencia: encrypt(data.descricaoOcorrencia),
       dataOcorrencia: data.dataOcorrencia,
       protocolo,

@@ -29,6 +29,7 @@ import {
   Minus
 } from "lucide-react";
 import { DashboardSkeleton } from "@/src/components/dashboard-skeleton";
+import { BAIRROS_RECIFE } from "@/src/constants/bairros";
 
 const COLORS = ['rgba(44, 105, 175, 1)', '#58d69bff', '#ffdd55ff', '#c65b5bff', '#b48edcff', '#8fa2b9ff'];
 
@@ -47,10 +48,7 @@ export function DashboardGestor() {
   const [situacaoFilter, setSituacaoFilter] = useState("Todas");
   const [periodoFilter, setPeriodoFilter] = useState("Mês");
 
-  const bairrosUnicos = useMemo(() => {
-    const bairros = new Set(denuncias.map((d) => d.bairroOcorrencia));
-    return ["Todos", ...Array.from(bairros)].sort();
-  }, [denuncias]);
+  const bairrosUnicos = ["Todos", ...BAIRROS_RECIFE];
 
   const situacoesUnicas = useMemo(() => {
     const situacoes = new Set(denuncias.map((d) => d.situacao));

@@ -47,7 +47,7 @@ const BAIRRO_COORDS: Record<string, [number, number]> = {
   "Cohab": [-8.1147, -34.9547],
   "Coqueiral": [-8.0838, -34.9529],
   "Córrego do Jenipapo": [-8.0053, -34.9344],
-  "Cordeiros": [-8.0440, -34.9280],
+  "Cordeiro": [-8.0440, -34.9280],
   "Curado": [-8.0700, -34.9642],
   "Derby": [-8.0540, -34.8990],
   "Dois Irmãos": [-8.0140, -34.9440],

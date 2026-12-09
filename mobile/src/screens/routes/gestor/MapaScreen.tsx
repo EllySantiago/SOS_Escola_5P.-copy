@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   View,
   Text,
@@ -8,6 +8,7 @@ import {
   ScrollView,
   Platform,
 } from 'react-native';
+import Constants from 'expo-constants';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useDenunciasStore } from '@/store/useDenunciasStore';
@@ -32,6 +33,38 @@ type MapComponentsType = {
   Callout: MapModule['Callout'];
 };
 
+interface MapErrorBoundaryProps {
+  children: React.ReactNode;
+  fallback: React.ReactNode;
+  resetKey: number;
+  onError: (error: Error) => void;
+}
+
+class MapErrorBoundary extends React.Component<
+  MapErrorBoundaryProps,
+  { hasError: boolean }
+> {
+  state = { hasError: false };
+
+  static getDerivedStateFromError() {
+    return { hasError: true };
+  }
+
+  componentDidCatch(error: Error) {
+    this.props.onError(error);
+  }
+
+  componentDidUpdate(previousProps: MapErrorBoundaryProps) {
+    if (previousProps.resetKey !== this.props.resetKey && this.state.hasError) {
+      this.setState({ hasError: false });
+    }
+  }
+
+  render() {
+    return this.state.hasError ? this.props.fallback : this.props.children;
+  }
+}
+
 export default function MapaScreen() {
   const { denuncias, loading, error, fetchDenuncias } = useDenunciasStore();
   const [selectedDenuncia, setSelectedDenuncia] = useState<Denuncia | null>(null);
@@ -39,20 +72,40 @@ export default function MapaScreen() {
   const [filtroTipo, setFiltroTipo] = useState<string | null>(null);
   const [showFiltros, setShowFiltros] = useState(false);
   const [mapComponents, setMapComponents] = useState<MapComponentsType | null>(null);
-  const [mapReady, setMapReady] = useState(Platform.OS === 'web');
+  const [mapReady, setMapReady] = useState(false);
+  const [mapError, setMapError] = useState<string | null>(null);
+  const [mapAttempt, setMapAttempt] = useState(0);
+  const googleMapsApiKeyConfigured =
+    Constants.expoConfig?.extra?.googleMapsApiKeyConfigured === true;
 
   useEffect(() => {
-    if (Platform.OS !== 'web') {
-      try {
-        const maps = require('react-native-maps') as MapModule;
-        setMapComponents({ MapView: maps.default, Marker: maps.Marker, Callout: maps.Callout });
-      } catch (cause) {
-        console.warn('react-native-maps não disponível:', cause);
-      } finally {
-        setMapReady(true);
-      }
+    if (Platform.OS === 'web') return;
+    setMapReady(false);
+    setMapError(null);
+
+    if (Platform.OS === 'android' && !googleMapsApiKeyConfigured) {
+      setMapComponents(null);
+      setMapError('Configure GOOGLE_MAPS_API_KEY no ambiente de build e gere um novo APK.');
+      return;
     }
-  }, []);
+
+    try {
+      const maps = require('react-native-maps') as MapModule;
+      setMapComponents({ MapView: maps.default, Marker: maps.Marker, Callout: maps.Callout });
+    } catch (cause) {
+      console.warn('react-native-maps não disponível:', cause);
+      setMapComponents(null);
+      setMapError('Não foi possível iniciar o provedor de mapas neste dispositivo.');
+    }
+  }, [googleMapsApiKeyConfigured, mapAttempt]);
+
+  useEffect(() => {
+    if (Platform.OS === 'web' || !mapComponents || mapReady || mapError) return;
+    const timeout = setTimeout(() => {
+      setMapError('O mapa não respondeu. Verifique a conexão e a configuração do provedor.');
+    }, 15000);
+    return () => clearTimeout(timeout);
+  }, [mapComponents, mapReady, mapError, mapAttempt]);
 
   useEffect(() => { fetchDenuncias(); }, []);
 
@@ -63,6 +116,12 @@ export default function MapaScreen() {
   const handleSelect = (denuncia: Denuncia) => {
     setSelectedDenuncia(denuncia);
     setShowDetail(true);
+  };
+  const retryMap = () => {
+    setMapComponents(null);
+    setMapReady(false);
+    setMapError(null);
+    setMapAttempt((attempt) => attempt + 1);
   };
 
   return (
@@ -105,31 +164,52 @@ export default function MapaScreen() {
           onRetry={fetchDenuncias}
           style={styles.errorState}
         />
-      ) : !mapReady || !mapComponents ? (
-        <LoadingState message="Carregando mapa..." />
       ) : Platform.OS === 'web' ? (
         <WebMapFallback denuncias={filtered} onSelect={handleSelect} />
+      ) : mapError ? (
+        <ErrorState
+          title="Mapa indisponível"
+          message={mapError}
+          onRetry={retryMap}
+          style={styles.errorState}
+        />
+      ) : !mapComponents ? (
+        <LoadingState message="Carregando mapa..." />
       ) : (
         <>
-          <mapComponents.MapView
-            style={styles.map}
-            initialRegion={{
-              latitude: DEFAULT_COORDS.latitude,
-              longitude: DEFAULT_COORDS.longitude,
-              latitudeDelta: 0.1,
-              longitudeDelta: 0.1,
-            }}
-          >
-            {filtered.map((denuncia) => (
-              <DenunciaMapMarker
-                key={denuncia.id}
-                denuncia={denuncia}
-                Marker={mapComponents.Marker}
-                Callout={mapComponents.Callout}
-                onSelect={handleSelect}
+          <MapErrorBoundary
+            resetKey={mapAttempt}
+            fallback={
+              <ErrorState
+                title="Mapa indisponível"
+                message="O provedor de mapas encontrou um erro. Tente novamente."
+                onRetry={retryMap}
+                style={styles.errorState}
               />
-            ))}
-          </mapComponents.MapView>
+            }
+            onError={(cause) => setMapError(cause.message)}
+          >
+            <mapComponents.MapView
+              style={styles.map}
+              onMapReady={() => setMapReady(true)}
+              initialRegion={{
+                latitude: DEFAULT_COORDS.latitude,
+                longitude: DEFAULT_COORDS.longitude,
+                latitudeDelta: 0.1,
+                longitudeDelta: 0.1,
+              }}
+            >
+              {filtered.map((denuncia) => (
+                <DenunciaMapMarker
+                  key={denuncia.id}
+                  denuncia={denuncia}
+                  Marker={mapComponents.Marker}
+                  Callout={mapComponents.Callout}
+                  onSelect={handleSelect}
+                />
+              ))}
+            </mapComponents.MapView>
+          </MapErrorBoundary>
 
           <View style={styles.legend}>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.legendContent}>

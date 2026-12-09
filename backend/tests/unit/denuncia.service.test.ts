@@ -205,6 +205,17 @@ describe('DenunciaService: privacidade da denúncia e histórico do cidadão', (
     })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
   });
 
+  it('valida o bairro na criação e nos filtros', async () => {
+    await expect(new DenunciaService().createDenuncia({
+      ...base,
+      bairroOcorrencia: 'Recife (Centro)',
+    })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+
+    await expect(new DenunciaService().getDenuncias(1, 50, undefined, {
+      bairroOcorrencia: ['Boa Viagem', 'Bairro inexistente'],
+    })).rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
+  });
+
   it('recusa imagem com Data URL válida mas magic byte inválido', async () => {
     await expect(new DenunciaService().createDenuncia({
       ...base,

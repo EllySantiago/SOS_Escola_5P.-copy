@@ -9,7 +9,8 @@ export type Denuncia = {
   dataOcorrencia: string;
   protocolo: string;
   situacao: string;
-  imagens?: string[] | null;
+  prioritaria?: boolean;
+  imagens?: string | string[] | null;
   createdAt: string;
   updatedAt: string;
 };

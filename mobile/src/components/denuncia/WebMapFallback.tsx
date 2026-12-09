@@ -34,7 +34,7 @@ export default function WebMapFallback({ denuncias, onSelect }: WebMapFallbackPr
             </View>
           </View>
           {items.map((denuncia) => {
-            const color = getTipoColor(denuncia.tipoDenuncia);
+            const color = denuncia.prioritaria ? '#dc2626' : getTipoColor(denuncia.tipoDenuncia);
             const statusColor = SITUACAO_CONFIG[normalizeSituacao(denuncia.situacao)].color;
             return (
               <TouchableOpacity
@@ -46,6 +46,9 @@ export default function WebMapFallback({ denuncias, onSelect }: WebMapFallbackPr
                 <View style={[styles.colorBar, { backgroundColor: color }]} />
                 <View style={styles.cardBody}>
                   <Text style={styles.cardTipo}>{denuncia.tipoDenuncia}</Text>
+                  {denuncia.prioritaria && (
+                    <Text style={styles.priorityText}>Prioritária</Text>
+                  )}
                   <Text style={styles.cardDescription} numberOfLines={1}>{denuncia.descricaoOcorrencia}</Text>
                   <View style={styles.cardMeta}>
                     <StatusBadge
@@ -92,6 +95,7 @@ const styles = StyleSheet.create({
   colorBar: { width: 4 },
   cardBody: { flex: 1 },
   cardTipo: { fontSize: 14, fontWeight: '700', color: colors.primaryDark, padding: 12, paddingBottom: 2 },
+  priorityText: { fontSize: 11, fontWeight: '700', color: '#b91c1c', paddingHorizontal: 12, paddingTop: 2 },
   cardDescription: { fontSize: 13, color: colors.grayDark, paddingHorizontal: 12 },
   cardMeta: { flexDirection: 'row', alignItems: 'center', gap: 10, padding: 12, paddingTop: 6 },
   protocol: { fontSize: 11, color: colors.primary, fontWeight: '700', marginLeft: 'auto' },

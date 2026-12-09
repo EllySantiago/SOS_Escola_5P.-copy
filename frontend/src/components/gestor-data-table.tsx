@@ -60,12 +60,13 @@ export type DenunciaRow = {
   dataOcorrencia: string;
   protocolo: string;
   situacao: string;
-  imagens?: string[] | null;
+  prioritaria?: boolean;
+  imagens?: string | string[] | null;
 };
 
 const situacaoConfig: Record<string, string> = {
   "em andamento": "text-orange-700 bg-orange-50 border-orange-300 hover:bg-orange-600/20",
-  "finalizada": "text-orange-700 bg-orange-50 border-orange-300 hover:bg-orange-600/20",
+  "finalizada": "text-green-700 bg-green-50 border-green-300 hover:bg-green-600/20",
 };
 
 const columns: ColumnDef<DenunciaRow>[] = [
@@ -144,11 +145,16 @@ const columns: ColumnDef<DenunciaRow>[] = [
     cell: ({ row }) => {
       const s = row.original.situacao.toLowerCase();
       const style = situacaoConfig[s] || "text-gray-600 bg-gray-50 border-gray-300";
-      return (
+      return <div className="flex flex-col items-start gap-1">
         <Badge className={`px-3 py-1 text-sm font-medium border rounded-full ${style}`}>
           {row.original.situacao}
         </Badge>
-      );
+        {row.original.prioritaria && (
+          <Badge className="border border-red-300 bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">
+            Prioritária
+          </Badge>
+        )}
+      </div>;
     },
     size: 50,
   },
@@ -190,10 +196,10 @@ export function DenunciasDataTable({ data }: { readonly data: DenunciaRow[] }) {
     columns,
     state: { sorting, columnVisibility, rowSelection, columnFilters, pagination, globalFilter },
     meta: {
-      updateRow: (protocolo: string, novaSituacao: string) => {
+      updateRow: (protocolo: string, changes: Partial<Pick<DenunciaRow, "situacao" | "prioritaria">>) => {
         setLocalData((old) =>
           old.map((row) =>
-            row.protocolo === protocolo ? { ...row, situacao: novaSituacao } : row
+            row.protocolo === protocolo ? { ...row, ...changes } : row
           )
         );
       },

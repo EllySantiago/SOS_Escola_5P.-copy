@@ -88,19 +88,6 @@ export const LoginForm = () => {
           />
           <FormField
             control={form.control}
-            name="acceptedLegal"
-            render={({ field, fieldState }) => (
-              <FormItem>
-                <ConsentAgreement
-                  checked={field.value}
-                  onChange={field.onChange}
-                  error={fieldState.error?.message}
-                />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
             name="password"
             render={({ field }) => (
               <FormItem>
@@ -114,6 +101,19 @@ export const LoginForm = () => {
                   />
                 </FormControl>
                 <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="acceptedLegal"
+            render={({ field, fieldState }) => (
+              <FormItem>
+                <ConsentAgreement
+                  checked={field.value}
+                  onChange={field.onChange}
+                  error={fieldState.error?.message}
+                />
               </FormItem>
             )}
           />

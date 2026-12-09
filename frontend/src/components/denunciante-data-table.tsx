@@ -59,7 +59,8 @@ export type DenunciaRow = {
   dataOcorrencia: string;
   protocolo: string;
   situacao: string;
-  imagens?: string[] | null;
+  prioritaria?: boolean;
+  imagens?: string | string[] | null;
 };
 
 const situacaoConfig: Record<string, string> = {
@@ -130,11 +131,16 @@ const columns: ColumnDef<DenunciaRow>[] = [
     cell: ({ row }) => {
       const s = row.original.situacao.toLowerCase();
       const style = situacaoConfig[s] || "text-gray-600 bg-gray-50 border-gray-300";
-      return (
+      return <div className="flex flex-col items-start gap-1">
         <Badge className={`px-3 py-1 text-sm font-medium border rounded-full ${style}`}>
           {row.original.situacao}
         </Badge>
-      );
+        {row.original.prioritaria && (
+          <Badge className="border border-red-300 bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">
+            Prioritária
+          </Badge>
+        )}
+      </div>;
     },
     size: 50,
   },

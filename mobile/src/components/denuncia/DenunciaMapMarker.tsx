@@ -23,7 +23,7 @@ export default function DenunciaMapMarker({
   return (
     <MapMarker
       coordinate={getCoords(denuncia.bairroOcorrencia)}
-      pinColor={getTipoColor(denuncia.tipoDenuncia)}
+      pinColor={denuncia.prioritaria ? '#dc2626' : getTipoColor(denuncia.tipoDenuncia)}
       onPress={() => onSelect(denuncia)}
     >
       <MapCallout>

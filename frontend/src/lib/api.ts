@@ -93,7 +93,8 @@ export interface Denuncia {
   dataOcorrencia: string;
   protocolo: string;
   situacao: string;
-  imagens?: string[] | null; // URLs/base64, opcional
+  prioritaria?: boolean;
+  imagens?: string | string[] | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -143,7 +144,24 @@ export interface User {
   role: string;
 }
 
+export interface UserProfile extends User {
+  termsAcceptedAt: string | null;
+  privacyAcceptedAt: string | null;
+  termsVersion: string | null;
+  privacyVersion: string | null;
+}
+
 export const usersAPI = {
+  me: async () => {
+    return apiCall<UserProfile>('/users/me');
+  },
+
+  deleteMe: async () => {
+    return apiCall<{ success: boolean; message: string }>('/users/me', {
+      method: 'DELETE',
+    });
+  },
+
   create: async (data: {
     email: string;
     name: string;

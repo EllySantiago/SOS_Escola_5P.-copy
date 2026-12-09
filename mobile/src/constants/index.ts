@@ -12,6 +12,8 @@ export {
 export { colors } from './theme';
 export {
   normalizeSituacao,
+  PRIORIDADE_CONFIG,
+  PRIORIDADE_LABEL,
   SITUACAO_CONFIG,
   SITUACAO_FINALIZADA,
   SITUACAO_INICIAL,

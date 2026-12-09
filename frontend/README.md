@@ -38,11 +38,14 @@ Acesse `http://localhost:3000` nesta execução independente via `npm run dev`.
 
 ```bash
 npm run lint
+npm run test:unit
 npm run build
 npm run start
 ```
 
-O comando `start` serve o build já gerado. A variável `NEXT_PUBLIC_API_URL` é incorporada ao bundle durante o build; configure-a corretamente antes de compilar.
+`npm run test:unit` executa os testes Vitest de páginas/formulários de autenticação, middleware e proxy. O comando `start` serve o build já gerado.
+
+As chamadas do navegador usam o caminho same-origin `/api/backend/...`; o Route Handler encaminha as requisições ao backend usando `NEXT_PUBLIC_API_URL`. Configure essa variável para o endereço do backend disponível ao servidor Next.js.
 
 ## Principais áreas da aplicação
 

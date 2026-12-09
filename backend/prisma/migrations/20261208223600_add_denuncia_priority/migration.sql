@@ -1,0 +1,2 @@
+ALTER TABLE "Denuncia"
+ADD COLUMN "prioritaria" BOOLEAN NOT NULL DEFAULT false;

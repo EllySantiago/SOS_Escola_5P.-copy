@@ -90,6 +90,8 @@ Não narre esses recursos como GPS com coordenadas persistidas ou push remoto. P
 
 O arquivo `eas.json` contém perfis `development`, `preview` e `production`. O perfil `preview` está configurado para distribuição interna e geração de APK.
 
+Para exibir os mapas no Android, configure `GOOGLE_MAPS_API_KEY` como variável de ambiente EAS (sem adicioná-la ao Git) antes do build. `app.config.js` injeta a chave em `android.config.googleMaps.apiKey`; quando ausente, o manifesto recebe um placeholder para evitar a ausência de metadata e a tela informa como corrigir a configuração. Depois de adicionar a variável, gere um novo build nativo.
+
 ```bash
 cd mobile
 npm install -g eas-cli

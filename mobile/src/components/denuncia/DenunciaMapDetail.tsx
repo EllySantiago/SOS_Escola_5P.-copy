@@ -34,6 +34,12 @@ export default function DenunciaMapDetail({ denuncia }: DenunciaMapDetailProps) 
       </View>
 
       <Text style={styles.description}>{denuncia.descricaoOcorrencia}</Text>
+      {denuncia.prioritaria && (
+        <View style={styles.priority}>
+          <Ionicons name="alert-circle" size={15} color="#b91c1c" />
+          <Text style={styles.priorityText}>Ocorrência prioritária</Text>
+        </View>
+      )}
 
       <View style={styles.meta}>
         <View style={styles.metaItem}>
@@ -74,6 +80,8 @@ const styles = StyleSheet.create({
   tipo: { fontSize: 16, fontWeight: '800', color: colors.primaryDark, marginBottom: 4 },
   bairro: { fontSize: 13, color: colors.grayDark },
   description: { fontSize: 14, color: '#4b5563', lineHeight: 20, marginBottom: 16 },
+  priority: { flexDirection: 'row', alignItems: 'center', gap: 6, marginBottom: 12 },
+  priorityText: { fontSize: 13, fontWeight: '700', color: '#b91c1c' },
   meta: { flexDirection: 'row', gap: 16, marginBottom: 12 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   metaText: { fontSize: 13, color: colors.gray },

@@ -1,4 +1,4 @@
-import { LogOut } from "lucide-react";
+import { LogOut, UserRound } from "lucide-react";
 import { Avatar, AvatarFallback } from "@/src/components/ui/avatar";
 import {
   DropdownMenu,
@@ -11,6 +11,7 @@ import {
 import { Button } from "@/src/components/ui/button";
 import { useAuthStore } from "@/src/store/useAuthStore";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 
 export function toTitleCase(str: string) {
   return str.replace(
@@ -63,7 +64,7 @@ export function UserNav() {
         </DropdownMenuTrigger>
       </div>
       <DropdownMenuContent
-        className="w-56 rounded-lg bg-white"
+        className="w-64 rounded-lg bg-white"
         side="bottom"
         align="end"
         sideOffset={4}
@@ -83,6 +84,13 @@ export function UserNav() {
             </div>
           </div>
         </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild className="cursor-pointer">
+          <Link href="/perfil" className="flex items-center">
+            <UserRound className="mr-2 h-4 w-4" />
+            <span>Meu Perfil e Dados (LGPD)</span>
+          </Link>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onClick={handleLogout}

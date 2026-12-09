@@ -12,7 +12,8 @@ import {
   DialogDescription,
 } from "@/src/components/ui/dialog";
 import { type Denuncia } from "@/src/lib/api";
-import { ImageIcon } from "lucide-react";
+import { AlertTriangle, ImageIcon } from "lucide-react";
+import { parseImagens } from "@/src/lib/parse-imagens";
 
 const BAIRRO_COORDS: Record<string, [number, number]> = {
   "Afogados": [-8.0768, -34.9076],
@@ -46,7 +47,7 @@ const BAIRRO_COORDS: Record<string, [number, number]> = {
   "Cohab": [-8.1147, -34.9547],
   "Coqueiral": [-8.0838, -34.9529],
   "Córrego do Jenipapo": [-8.0053, -34.9344],
-  "Cordeiros": [-8.0440, -34.9280],
+  "Cordeiro": [-8.0440, -34.9280],
   "Curado": [-8.0700, -34.9642],
   "Derby": [-8.0540, -34.8990],
   "Dois Irmãos": [-8.0140, -34.9440],
@@ -159,9 +160,9 @@ async function geocodeBairro(bairro: string): Promise<[number, number] | null> {
   return null;
 }
 
-function createClusterIcon(count: number) {
+function createClusterIcon(count: number, hasPriority: boolean) {
   const size = count > 5 ? 48 : count > 2 ? 40 : 34;
-  const bg = count > 5 ? "#dc2626" : count > 2 ? "#f59e0b" : "#0284c7";
+  const bg = hasPriority ? "#dc2626" : count > 5 ? "#dc2626" : count > 2 ? "#f59e0b" : "#0284c7";
 
   return L.divIcon({
     html: `
@@ -177,7 +178,7 @@ function createClusterIcon(count: number) {
         font-weight: 700;
         font-size: ${size > 40 ? 16 : 14}px;
         box-shadow: 0 2px 8px rgba(0,0,0,0.3);
-        border: 3px solid white;
+        border: 3px solid ${hasPriority ? "#fbbf24" : "white"};
         cursor: pointer;
       ">
         ${count}
@@ -195,12 +196,7 @@ function DenunciaCard({ d }: { d: Denuncia }) {
     "text-gray-600 bg-gray-50 border-gray-300";
 
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
-
-  const imagensList: string[] = (() => {
-    if (!d.imagens) return [];
-    if (Array.isArray(d.imagens)) return d.imagens;
-    try { return JSON.parse(d.imagens as unknown as string); } catch { return []; }
-  })();
+  const imagensList = parseImagens(d.imagens);
 
   return (
     <div className="border rounded-lg p-4 space-y-2 hover:bg-muted/30 transition-colors">
@@ -216,6 +212,12 @@ function DenunciaCard({ d }: { d: Denuncia }) {
           {d.situacao}
         </Badge>
       </div>
+      {d.prioritaria && (
+        <Badge className="gap-1 border border-red-300 bg-red-50 text-red-700">
+          <AlertTriangle className="h-3 w-3" />
+          Prioritária
+        </Badge>
+      )}
       <p className="text-sm text-muted-foreground break-all">
         {d.descricaoOcorrencia}
       </p>
@@ -384,11 +386,12 @@ export function MapaOcorrencias({ denuncias }: { readonly denuncias: Denuncia[] 
 
     bairroGroups.forEach((group) => {
       const marker = L.marker(group.coords, {
-        icon: createClusterIcon(group.denuncias.length),
+        icon: createClusterIcon(group.denuncias.length, group.denuncias.some((denuncia) => denuncia.prioritaria)),
       });
+      const prioritarias = group.denuncias.filter((denuncia) => denuncia.prioritaria).length;
 
       marker.bindTooltip(
-        `<strong>${group.bairro}</strong><br/>${group.denuncias.length} ocorrência${group.denuncias.length > 1 ? "s" : ""}`,
+        `<strong>${group.bairro}</strong><br/>${group.denuncias.length} ocorrência${group.denuncias.length > 1 ? "s" : ""}${prioritarias ? `<br/>${prioritarias} prioritária${prioritarias > 1 ? "s" : ""}` : ""}`,
         { direction: "top", offset: [0, -20] }
       );
 

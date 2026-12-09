@@ -1,7 +1,11 @@
 import { UserRepository } from '../repositories/user.repository';
 import { LEGAL_DOCUMENT_VERSION } from '../constants/legal';
+import type { Prisma } from '@prisma/client';
 import bcrypt from 'bcryptjs';
 import { AuditService } from './audit.service';
+import { redisDel, redisKeys } from '../lib/redis';
+
+type UserActor = { id: number; role: 'DENUNCIANTE' | 'GESTOR' };
 
 export class UserService {
   private userRepository = new UserRepository();
@@ -75,17 +79,99 @@ export class UserService {
     return this.userRepository.findByRole(role);
   }
 
-  async deleteUser(id: number, actor?: { id: number; role: 'DENUNCIANTE' | 'GESTOR' }) {
-    const deleted = await this.userRepository.delete(id);
-    if (actor?.role === 'GESTOR') {
-      await this.auditService.record({
-        entity: 'User',
-        entityId: id,
-        action: 'DELETE_USER',
-        actorId: actor.id,
-        actorRole: 'GESTOR',
-      });
+  async getProfile(id: number) {
+    return this.userRepository.findProfileById(id);
+  }
+
+  async deleteOwnAccount(actor: UserActor) {
+    await this.retrySerializationConflicts(() =>
+      this.userRepository.withTransaction(async (transaction) => {
+        const user = await this.userRepository.findByIdInTransaction(actor.id, transaction);
+        if (!user) {
+          throw Object.assign(new Error('Usuário não encontrado.'), { code: 'P2025' });
+        }
+
+        await this.ensureGestorWillRemain(user.role, transaction);
+        await this.userRepository.anonymizeDenunciasForUser(user.id, transaction);
+        await this.auditService.record({
+          entity: 'User',
+          entityId: user.id,
+          action: 'DELETE_USER_SELF',
+          actorId: actor.id,
+          actorRole: actor.role,
+          previousValue: user.role,
+          newValue: 'ANONYMIZED',
+        }, transaction);
+        await this.userRepository.deleteInTransaction(user.id, transaction);
+      }),
+    );
+    await this.clearDenunciaCache();
+  }
+
+  async deleteUser(id: number, actor?: UserActor) {
+    if (actor?.id === id) {
+      throw Object.assign(
+        new Error('Use a opção de exclusão do próprio perfil para remover sua conta.'),
+        { code: 'SELF_DELETE_ROUTE' },
+      );
     }
-    return deleted;
+
+    await this.retrySerializationConflicts(() =>
+      this.userRepository.withTransaction(async (transaction) => {
+        const user = await this.userRepository.findByIdInTransaction(id, transaction);
+        if (!user) {
+          throw Object.assign(new Error('Usuário não encontrado.'), { code: 'P2025' });
+        }
+
+        await this.ensureGestorWillRemain(user.role, transaction);
+        await this.userRepository.anonymizeDenunciasForUser(id, transaction);
+        await this.userRepository.deleteInTransaction(id, transaction);
+        if (actor?.role === 'GESTOR') {
+          await this.auditService.record({
+            entity: 'User',
+            entityId: id,
+            action: 'DELETE_USER',
+            actorId: actor.id,
+            actorRole: 'GESTOR',
+          }, transaction);
+        }
+      }),
+    );
+    await this.clearDenunciaCache();
+  }
+
+  private async ensureGestorWillRemain(
+    targetRole: string,
+    transaction: Prisma.TransactionClient,
+  ) {
+    if (
+      targetRole === 'GESTOR'
+      && await this.userRepository.countByRoleInTransaction('GESTOR', transaction) <= 1
+    ) {
+      throw Object.assign(
+        new Error('Não é possível excluir o último gestor. Deve haver ao menos um gestor ativo no sistema.'),
+        { code: 'LAST_GESTOR' },
+      );
+    }
+  }
+
+  private async retrySerializationConflicts<T>(
+    operation: () => Promise<T>,
+    attempts = 3,
+  ): Promise<T> {
+    try {
+      return await operation();
+    } catch (error) {
+      const code = error instanceof Error ? (error as Error & { code?: string }).code : undefined;
+      if (code === 'P2034' && attempts > 1) {
+        return this.retrySerializationConflicts(operation, attempts - 1);
+      }
+      throw error;
+    }
+  }
+
+  private async clearDenunciaCache() {
+    const keys = await redisKeys('denuncias:*');
+    await redisDel(...keys);
   }
 }

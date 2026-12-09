@@ -23,6 +23,11 @@
       "bundleIdentifier": "com.soscidade.mobile"
     },
     "android": {
+      "config": {
+        "googleMaps": {
+          "apiKey": "GOOGLE_MAPS_API_KEY_NOT_CONFIGURED"
+        }
+      },
       "adaptiveIcon": {
         "foregroundImage": "./assets/icon.png",
         "backgroundColor": "#1669BB"

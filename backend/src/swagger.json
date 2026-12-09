@@ -21,7 +21,7 @@
       "cookieAuth": {
         "type": "apiKey",
         "in": "cookie",
-        "name": "token"
+        "name": "authToken"
       }
     },
     "schemas": {
@@ -34,6 +34,19 @@
           "role": { "type": "string", "enum": ["DENUNCIANTE", "GESTOR"] },
           "createdAt": { "type": "string", "format": "date-time" },
           "updatedAt": { "type": "string", "format": "date-time" }
+        }
+      },
+      "UserProfile": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "email": { "type": "string" },
+          "name": { "type": "string" },
+          "role": { "type": "string", "enum": ["DENUNCIANTE", "GESTOR"] },
+          "termsAcceptedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "privacyAcceptedAt": { "type": "string", "format": "date-time", "nullable": true },
+          "termsVersion": { "type": "string", "nullable": true },
+          "privacyVersion": { "type": "string", "nullable": true }
         }
       },
       "Denuncia": {
@@ -49,6 +62,7 @@
           "dataOcorrencia": { "type": "string" },
           "protocolo": { "type": "string" },
           "situacao": { "type": "string" },
+          "prioritaria": { "type": "boolean" },
           "imagens": {
             "type": "array",
             "items": { "type": "string" },
@@ -185,6 +199,63 @@
               }
             }
           }
+        }
+      }
+    },
+    "/users/me": {
+      "get": {
+        "summary": "Consultar o próprio perfil",
+        "tags": ["Users"],
+        "security": [{ "cookieAuth": [] }, { "bearerAuth": [] }],
+        "responses": {
+          "200": {
+            "description": "Perfil e status de consentimento do usuário autenticado",
+            "content": {
+              "application/json": {
+                "schema": { "$ref": "#/components/schemas/UserProfile" }
+              }
+            }
+          },
+          "401": { "description": "Sessão inválida ou ausente" }
+        }
+      },
+      "delete": {
+        "summary": "Excluir a própria conta e anonimizar denúncias vinculadas",
+        "tags": ["Users"],
+        "security": [{ "cookieAuth": [] }, { "bearerAuth": [] }],
+        "responses": {
+          "200": { "description": "Conta excluída e sessão encerrada" },
+          "400": { "description": "A exclusão deixaria o sistema sem gestor" },
+          "401": { "description": "Sessão inválida ou ausente" }
+        }
+      }
+    },
+    "/users/gestores": {
+      "post": {
+        "summary": "Criar um usuário gestor",
+        "tags": ["Users"],
+        "security": [{ "cookieAuth": [] }, { "bearerAuth": [] }],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "email": { "type": "string", "format": "email" },
+                  "name": { "type": "string" },
+                  "password": { "type": "string", "minLength": 6 }
+                },
+                "required": ["email", "name", "password"]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "description": "Gestor criado" },
+          "400": { "description": "Dados inválidos" },
+          "403": { "description": "Apenas gestores podem criar gestores" },
+          "409": { "description": "E-mail já cadastrado" }
         }
       }
     },
@@ -350,6 +421,7 @@
                 "type": "object",
                 "properties": {
                   "situacao": { "type": "string" },
+                  "prioritaria": { "type": "boolean" },
                   "imagens": {
                     "type": "array",
                     "items": { "type": "string" }

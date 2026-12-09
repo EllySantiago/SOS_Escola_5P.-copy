@@ -5,6 +5,7 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 
 export const SITUACAO_INICIAL = 'Em Andamento' as const;
 export const SITUACAO_FINALIZADA = 'Finalizada' as const;
+export const PRIORIDADE_LABEL = 'Prioritária' as const;
 
 export type Situacao = typeof SITUACAO_INICIAL | typeof SITUACAO_FINALIZADA;
 
@@ -28,6 +29,14 @@ export const SITUACAO_CONFIG: Record<
     color: '#10B981',
     icon: 'checkmark-circle-outline',
   },
+};
+
+export const PRIORIDADE_CONFIG = {
+  label: PRIORIDADE_LABEL,
+  bg: '#FEE2E2',
+  text: '#B91C1C',
+  color: '#EF4444',
+  icon: 'alert-circle-outline' as IconName,
 };
 
 export function normalizeSituacao(raw: string): Situacao {

@@ -10,6 +10,7 @@ import { ImagePlus, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAuthStore } from "@/src/store/useAuthStore";
 import { useDenunciasStore } from "@/src/store/useDenunciasStore";
+import { BAIRROS_RECIFE } from "@/src/constants/bairros";
 
 import { Button } from "@/src/components/ui/button";
 import { Textarea } from "@/src/components/ui/textarea";
@@ -32,47 +33,6 @@ import {
 
 import { ConfirmationModal } from "./confimation-form-dialog";
 import { ProtocolModal } from "./protocol-modal";
-
-const BAIRROS_RECIFE = [
-  "Afogados",
-  "Água Fria",
-  "Arruda",
-  "Beberibe",
-  "Boa Viagem",
-  "Boa Vista",
-  "Brasília Teimosa",
-  "Campo Grande",
-  "Casa Amarela",
-  "Caxangá",
-  "Coelhos",
-  "Cordeiro",
-  "Derby",
-  "Dois Irmãos",
-  "Encruzilhada",
-  "Espinheiro",
-  "Graças",
-  "Ibura",
-  "Imbiribeira",
-  "IPSEP",
-  "Iputinga",
-  "Jaqueira",
-  "Jardim São Paulo",
-  "Madalena",
-  "Mustardinha",
-  "Parnamirim",
-  "Pina",
-  "Prado",
-  "Recife (Centro)",
-  "Rosarinho",
-  "San Martin",
-  "Santo Amaro",
-  "São José",
-  "Tamarineira",
-  "Tejipió",
-  "Torre",
-  "Torreão",
-  "Várzea",
-];
 
 const denunciaSchema = z.object({
   tipoDenuncia: z.enum([

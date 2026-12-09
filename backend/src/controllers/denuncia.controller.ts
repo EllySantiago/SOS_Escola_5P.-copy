@@ -115,9 +115,9 @@ export class DenunciaController {
       if (!Number.isInteger(id) || id <= 0) {
         return res.status(400).json({ success: false, error: 'ID inválido.' });
       }
-      const { situacao } = req.body;
+      const { situacao, prioritaria } = req.body ?? {};
       const actor = (req as any).user;
-      const denuncia = await this.denunciaService.updateDenuncia(id, { situacao }, actor);
+      const denuncia = await this.denunciaService.updateDenuncia(id, { situacao, prioritaria }, actor);
       res.json(denuncia);
     } catch (error: unknown) {
       const serviceError = error instanceof Error ? error as Error & { code?: string } : null;

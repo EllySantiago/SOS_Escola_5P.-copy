@@ -50,6 +50,7 @@ export default function MinhasDenunciasPage() {
           dataOcorrencia: d.dataOcorrencia,
           protocolo: d.protocolo,
           situacao: d.situacao,
+          prioritaria: d.prioritaria,
           imagens: d.imagens,
         }));
 

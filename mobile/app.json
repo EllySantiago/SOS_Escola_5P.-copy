@@ -12,12 +12,6 @@
       "backgroundColor": "#1669BB",
       "resizeMode": "contain"
     },
-    "updates": {
-      "enabled": true,
-      "url": "https://u.expo.dev/114df36c-08b7-4bc9-8bc1-f954ef5f52c4",
-      "checkAutomatically": "ON_LOAD",
-      "fallbackToCacheTimeout": 0
-    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.soscidade.mobile"
@@ -34,6 +28,10 @@
       },
       "package": "com.soscidade.mobile",
       "permissions": [
+        "android.permission.ACCESS_COARSE_LOCATION",
+        "android.permission.ACCESS_FINE_LOCATION",
+        "android.permission.RECORD_AUDIO",
+        "android.permission.CAMERA",
         "android.permission.ACCESS_COARSE_LOCATION",
         "android.permission.ACCESS_FINE_LOCATION",
         "android.permission.RECORD_AUDIO",
@@ -77,13 +75,22 @@
       "typedRoutes": true
     },
     "extra": {
-      "router": {},
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "googleMapsApiKeyConfigured": false,
       "eas": {
-        "projectId": "114df36c-08b7-4bc9-8bc1-f954ef5f52c4"
+        "projectId": "c2c9b3a5-d1bb-48e9-a447-e6b3f67a7909"
       }
     },
     "runtimeVersion": {
       "policy": "appVersion"
+    },
+    "owner": "sos-cidade",
+    "updates": {
+      "url": "https://u.expo.dev/c2c9b3a5-d1bb-48e9-a447-e6b3f67a7909"
     }
   }
 }

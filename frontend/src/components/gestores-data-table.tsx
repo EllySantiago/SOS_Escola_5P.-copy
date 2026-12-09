@@ -27,7 +27,6 @@ import {
 } from "@/src/components/ui/table";
 import { Search, Trash2 } from "lucide-react";
 import { User, usersAPI } from "@/src/lib/api";
-import { CriarGestorModal } from "./criar-gestor-modal";
 import { ConfirmationModal } from "./confimation-form-dialog";
 import { toast } from "sonner";
 import { Badge } from "@/src/components/ui/badge";
@@ -88,7 +87,6 @@ export function GestoresDataTable({
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>([]);
   const [globalFilter, setGlobalFilter] = React.useState("");
   const [pagination, setPagination] = React.useState({ pageIndex: 0, pageSize: 6 });
-  const [isCreateModalOpen, setIsCreateModalOpen] = React.useState(false);
 
   const columns: ColumnDef<User>[] = [
     {
@@ -145,14 +143,6 @@ export function GestoresDataTable({
               onChange={(e) => setGlobalFilter(e.target.value)}
             />
           </div>
-        </div>
-        <div className="mb-0 sm:mb-[10px]">
-          <Button
-            onClick={() => setIsCreateModalOpen(true)}
-            className="cursor-pointer bg-sky-700 hover:bg-sky-800 text-white text-xs sm:text-sm"
-          >
-            Criar Usuário Gestor
-          </Button>
         </div>
       </div>
       <div className="overflow-x-auto rounded-lg border bg-white">
@@ -242,11 +232,6 @@ export function GestoresDataTable({
         </div>
       </div>
 
-      <CriarGestorModal
-        isOpen={isCreateModalOpen}
-        onClose={() => setIsCreateModalOpen(false)}
-        onSuccess={onRefresh}
-      />
     </div>
   );
 }

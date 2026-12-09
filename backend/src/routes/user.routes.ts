@@ -16,6 +16,8 @@ const publicUserRateLimit = createRateLimiter({
 router.post('/', publicUserRateLimit, userController.create.bind(userController));
 router.post('/gestores', authenticate, authorize('GESTOR'), userController.createGestor.bind(userController));
 router.get('/', authenticate, authorize('GESTOR'), userController.getAll.bind(userController));
+router.get('/me', authenticate, userController.getMe.bind(userController));
+router.delete('/me', authenticate, userController.deleteMe.bind(userController));
 router.delete('/:id', authenticate, authorize('GESTOR'), userController.delete.bind(userController));
 
 export default router;

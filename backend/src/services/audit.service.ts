@@ -1,9 +1,10 @@
 import { prisma } from '../lib/prisma';
+import { Prisma } from '@prisma/client';
 
 export type AuditEntry = {
   entity: 'Denuncia' | 'User';
   entityId: number;
-  action: 'UPDATE_SITUACAO' | 'DELETE_DENUNCIA' | 'CREATE_GESTOR' | 'DELETE_USER';
+  action: 'UPDATE_SITUACAO' | 'UPDATE_PRIORITY' | 'DELETE_DENUNCIA' | 'CREATE_GESTOR' | 'DELETE_USER' | 'DELETE_USER_SELF';
   actorId: number;
   actorRole: 'DENUNCIANTE' | 'GESTOR';
   previousValue?: string;
@@ -11,8 +12,11 @@ export type AuditEntry = {
 };
 
 export class AuditService {
-  async record(entry: AuditEntry) {
-    await prisma.auditLog.create({
+  async record(
+    entry: AuditEntry,
+    client: Prisma.TransactionClient | typeof prisma = prisma,
+  ) {
+    await client.auditLog.create({
       data: {
         entity: entry.entity,
         entityId: entry.entityId,

@@ -32,9 +32,8 @@ export function AppSidebarGestor() {
   const { denuncias, loading } = useDenuncias(1, 100);
 
   const casosPrioritarios = useMemo(() => {
-    const tiposPrioritarios = ["Animal de Grande Porte Solto", "Foco de Dengue / Água Parada", "Vazamento de Água Potável", "Buraco na Via"];
     return (denuncias || [])
-      .filter((d) => tiposPrioritarios.includes(d.tipoDenuncia) && d.situacao !== "Finalizada")
+      .filter((d) => d.prioritaria === true && d.situacao.toLowerCase() !== "finalizada")
       .sort((a, b) => parseDate(b.dataOcorrencia).getTime() - parseDate(a.dataOcorrencia).getTime())
       .slice(0, 2);
   }, [denuncias]);

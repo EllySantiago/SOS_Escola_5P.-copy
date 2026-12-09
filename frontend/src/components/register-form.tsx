@@ -91,19 +91,6 @@ export const RegisterForm = () => {
           />
           <FormField
             control={form.control}
-            name="acceptedLegal"
-            render={({ field, fieldState }) => (
-              <FormItem>
-                <ConsentAgreement
-                  checked={field.value}
-                  onChange={field.onChange}
-                  error={fieldState.error?.message}
-                />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
             name="password"
             render={({ field }) => (
               <FormItem>
@@ -112,6 +99,19 @@ export const RegisterForm = () => {
                   <Input className="bg-stone-100 h-12" type="password" placeholder="******" {...field} />
                 </FormControl>
                 <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="acceptedLegal"
+            render={({ field, fieldState }) => (
+              <FormItem>
+                <ConsentAgreement
+                  checked={field.value}
+                  onChange={field.onChange}
+                  error={fieldState.error?.message}
+                />
               </FormItem>
             )}
           />

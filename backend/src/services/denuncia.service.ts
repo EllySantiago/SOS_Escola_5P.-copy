@@ -26,9 +26,23 @@ function validarImagens(imagens: unknown): void {
     if (typeof imagem !== 'string') {
       throw validationError('Formato de imagem inválido.');
     }
+    if (imagem.length > 2048 && !imagem.startsWith('data:image/')) {
+      throw validationError('A URL da imagem excede o limite permitido.');
+    }
+
+    if (/^https?:\/\//i.test(imagem)) {
+      try {
+        const url = new URL(imagem);
+        if ((url.protocol === 'http:' || url.protocol === 'https:') && url.hostname) continue;
+      } catch {
+        // Continue to the Data URL validation below.
+      }
+      throw validationError('A URL da imagem deve usar HTTP ou HTTPS.');
+    }
+
     const match = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(imagem);
     if (!match) {
-      throw validationError('A imagem deve ser uma Data URL JPEG, PNG ou WebP válida.');
+      throw validationError('A imagem deve ser uma URL HTTP(S) ou Data URL JPEG, PNG ou WebP válida.');
     }
 
     const base64 = match[2];
@@ -69,9 +83,14 @@ export class DenunciaService {
 
     if (typeof d.imagens === 'string' && d.imagens.length > 0) {
       try {
-        parsed.imagens = d.imagens.startsWith('[')
-          ? JSON.parse(d.imagens)
-          : JSON.parse(decrypt(d.imagens));
+        const rawImages = d.imagens.trim();
+        if (/^(https?:\/\/|data:image\/)/i.test(rawImages)) {
+          parsed.imagens = [rawImages];
+        } else {
+          parsed.imagens = rawImages.startsWith('[') || rawImages.startsWith('"')
+            ? JSON.parse(rawImages)
+            : JSON.parse(decrypt(rawImages));
+        }
       } catch {
         console.error(`[DenunciaService] Falha técnica ao descriptografar imagens do registro id=${d.id ?? 'desconhecido'}, campo=imagens`);
         parsed.imagens = null;
@@ -201,22 +220,50 @@ export class DenunciaService {
       throw error;
     }
 
-    const atualNormalizada = normalizarSituacao(atual.situacao);
-    const destino = normalizarSituacao(data.situacao);
-    if (!destino || atualNormalizada !== 'Em Andamento' || destino !== 'Finalizada') {
-      throw stateError('Transição de situação inválida.');
+    const updateData: { situacao?: string; prioritaria?: boolean } = {};
+    let atualNormalizada: string | null = null;
+    let destino: string | null = null;
+
+    if (data.situacao !== undefined) {
+      atualNormalizada = normalizarSituacao(atual.situacao);
+      destino = normalizarSituacao(data.situacao);
+      if (!destino || atualNormalizada !== 'Em Andamento' || destino !== 'Finalizada') {
+        throw stateError('Transição de situação inválida.');
+      }
+      updateData.situacao = destino;
     }
 
-    const denuncia = await this.denunciaRepository.update(id, { situacao: destino });
-    if (actor?.role === 'GESTOR') {
+    if (data.prioritaria !== undefined) {
+      if (typeof data.prioritaria !== 'boolean') {
+        throw validationError('O campo prioritaria deve ser booleano.');
+      }
+      updateData.prioritaria = data.prioritaria;
+    }
+    if (Object.keys(updateData).length === 0) {
+      throw validationError('Informe uma situação ou prioridade para atualizar.');
+    }
+
+    const denuncia = await this.denunciaRepository.update(id, updateData);
+    if (actor?.role === 'GESTOR' && destino) {
       await this.auditService.record({
         entity: 'Denuncia',
         entityId: id,
         action: 'UPDATE_SITUACAO',
         actorId: actor.id,
         actorRole: 'GESTOR',
-        previousValue: atualNormalizada,
+        previousValue: atualNormalizada ?? undefined,
         newValue: destino,
+      });
+    }
+    if (actor?.role === 'GESTOR' && data.prioritaria !== undefined) {
+      await this.auditService.record({
+        entity: 'Denuncia',
+        entityId: id,
+        action: 'UPDATE_PRIORITY',
+        actorId: actor.id,
+        actorRole: 'GESTOR',
+        previousValue: String(Boolean(atual.prioritaria)),
+        newValue: String(data.prioritaria),
       });
     }
     await this.clearCache();

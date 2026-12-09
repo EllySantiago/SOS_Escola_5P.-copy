@@ -49,6 +49,7 @@ export default function DenunciasGestorScreen() {
   const [selectedDenuncia, setSelectedDenuncia] = useState<Denuncia | null>(null);
   const [showDetail, setShowDetail] = useState(false);
   const [updatingStatus, setUpdatingStatus] = useState(false);
+  const [updatingPriority, setUpdatingPriority] = useState(false);
 
   useEffect(() => { fetchDenuncias(); }, []);
 
@@ -86,6 +87,26 @@ export default function DenunciasGestorScreen() {
       }
     } finally {
       setUpdatingStatus(false);
+    }
+  };
+
+  const handleTogglePriority = async (prioritaria: boolean) => {
+    if (!selectedDenuncia) return;
+    setUpdatingPriority(true);
+    try {
+      const response = await updateDenuncia(selectedDenuncia.id, { prioritaria });
+      if (response.success) {
+        setSelectedDenuncia((denuncia) => denuncia ? { ...denuncia, prioritaria } : denuncia);
+        Toast.show({
+          type: 'success',
+          text1: prioritaria ? 'Denúncia prioritária' : 'Prioridade removida',
+          text2: selectedDenuncia.protocolo,
+        });
+      } else {
+        Toast.show({ type: 'error', text1: 'Erro', text2: response.error || 'Falha ao atualizar prioridade' });
+      }
+    } finally {
+      setUpdatingPriority(false);
     }
   };
 
@@ -207,8 +228,11 @@ export default function DenunciasGestorScreen() {
               )}
               <StatusPicker
                 situacao={selectedDenuncia.situacao}
+                prioritaria={Boolean(selectedDenuncia.prioritaria)}
                 updating={updatingStatus}
+                updatingPriority={updatingPriority}
                 onChange={handleUpdateStatus}
+                onTogglePriority={handleTogglePriority}
               />
             </ScrollView>
           </SafeAreaView>

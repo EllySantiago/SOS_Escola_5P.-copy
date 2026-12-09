@@ -4,7 +4,7 @@ import type { NextRequest } from 'next/server';
 export function middleware(request: NextRequest) {
   const sessionActive = request.cookies.get('sessionActive')?.value;
   const role = request.cookies.get('userRole')?.value;
-  const path = request.nextUrl.pathname;
+  const path = request.nextUrl.pathname.replace(/\/+$/, '') || '/';
 
   const publicPaths = ['/', '/login', '/cadastro'];
   const isPublicPath = publicPaths.includes(path);
@@ -19,7 +19,7 @@ export function middleware(request: NextRequest) {
   }
 
   const denuncianteRoutes = ['/homepage-denunciante', '/minhas-denuncias', '/nova-denuncia'];
-  const gestorRoutes = ['/denuncias-recentes', '/mapa-ocorrencias', '/dashboard'];
+  const gestorRoutes = ['/denuncias-recentes', '/mapa-ocorrencias', '/dashboard', '/gestores'];
 
   if (sessionActive && !isPublicPath) {
     if (role === 'GESTOR' && denuncianteRoutes.some(r => path.startsWith(r))) {

@@ -39,6 +39,12 @@ export default function DenunciaCard({ denuncia, variant, onPress }: DenunciaCar
           style={isList ? styles.listBadge : isManager ? styles.managerBadge : styles.homeBadge}
         />
       </View>
+      {denuncia.prioritaria && (
+        <View style={styles.priorityBadge}>
+          <Ionicons name="alert-circle" size={14} color="#b91c1c" />
+          <Text style={styles.priorityText}>Prioritária</Text>
+        </View>
+      )}
 
       <Text
         style={[styles.description, isList ? styles.listDescription : isManager ? styles.managerDescription : styles.homeDescription]}
@@ -113,6 +119,12 @@ const styles = StyleSheet.create({
   homeBadge: { paddingHorizontal: 10, paddingVertical: 3 },
   listBadge: { paddingHorizontal: 9, paddingVertical: 4 },
   managerBadge: { paddingHorizontal: 9, paddingVertical: 3 },
+  priorityBadge: {
+    alignSelf: 'flex-start', flexDirection: 'row', alignItems: 'center', gap: 4,
+    paddingHorizontal: 9, paddingVertical: 4, marginBottom: 8,
+    borderRadius: 8, borderWidth: 1, borderColor: '#fca5a5', backgroundColor: '#fef2f2',
+  },
+  priorityText: { fontSize: 11, fontWeight: '700', color: '#b91c1c' },
   description: { lineHeight: 19 },
   homeDescription: { fontSize: 13, color: colors.grayDark, marginBottom: 10 },
   listDescription: { fontSize: 13, color: '#4b5563', marginBottom: 12 },

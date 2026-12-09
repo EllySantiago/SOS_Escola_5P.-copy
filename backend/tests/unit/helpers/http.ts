@@ -5,9 +5,11 @@ export function criarRes() {
   const res = {
     status: jest.fn(),
     json: jest.fn(),
+    clearCookie: jest.fn(),
   };
   res.status.mockReturnValue(res);
   res.json.mockReturnValue(res);
+  res.clearCookie.mockReturnValue(res);
   return res;
 }
 

@@ -13,7 +13,10 @@ interface DenunciasState {
   setPage: (page: number) => void;
   fetchDenuncias: () => Promise<void>;
   createDenuncia: (data: Omit<Denuncia, 'id' | 'createdAt' | 'updatedAt' | 'protocolo' | 'situacao'>) => Promise<Denuncia | null>;
-  updateDenunciaLocalmente: (protocolo: string, novaSituacao: string) => void;
+  updateDenunciaLocalmente: (
+    protocolo: string,
+    changes: Partial<Pick<Denuncia, 'situacao' | 'prioritaria'>>,
+  ) => void;
 }
 
 export const useDenunciasStore = create<DenunciasState>((set, get) => ({
@@ -81,10 +84,10 @@ export const useDenunciasStore = create<DenunciasState>((set, get) => ({
     }
   },
 
-  updateDenunciaLocalmente: (protocolo, novaSituacao) => {
+  updateDenunciaLocalmente: (protocolo, changes) => {
     set((state) => ({
       denuncias: state.denuncias.map((d) => 
-        d.protocolo === protocolo ? { ...d, situacao: novaSituacao } : d
+        d.protocolo === protocolo ? { ...d, ...changes } : d
       )
     }));
   }

@@ -18,8 +18,8 @@ import { ConfirmationModal } from "./confimation-form-dialog";
 import { toast } from "sonner";
 
 const gestorSchema = z.object({
-  name: z.string().min(2, { message: "O nome deve ter no mínimo 2 caracteres." }),
-  email: z.string().email({ message: "Por favor, insira um email válido." }),
+  name: z.string().trim().min(2, { message: "O nome deve ter no mínimo 2 caracteres." }),
+  email: z.string().trim().email({ message: "Por favor, insira um email válido." }),
   password: z.string().min(6, { message: "A senha deve ter no mínimo 6 caracteres." }),
   confirmPassword: z.string().min(6, { message: "A confirmação de senha deve ter no mínimo 6 caracteres." }),
 }).refine((data) => data.password === data.confirmPassword, {
@@ -82,7 +82,7 @@ export const CriarGestorModal = ({ isOpen, onClose, onSuccess }: CriarGestorModa
         }
         setIsConfirmationOpen(false);
       }
-    } catch (err: any) {
+    } catch {
       toast.error("Ocorreu uma falha na comunicação com o servidor.");
       setIsConfirmationOpen(false);
     } finally {

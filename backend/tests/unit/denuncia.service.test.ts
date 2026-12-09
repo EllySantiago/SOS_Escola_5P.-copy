@@ -10,6 +10,7 @@ import { decrypt, encrypt } from '../../src/lib/crypto';
 import { redisGet } from '../../src/lib/redis';
 import { DenunciaRepository } from '../../src/repositories/denuncia.repository';
 import { DenunciaService } from '../../src/services/denuncia.service';
+import { AuditService } from '../../src/services/audit.service';
 
 const criar = jest.spyOn(DenunciaRepository.prototype, 'create');
 const listar = jest.spyOn(DenunciaRepository.prototype, 'findAll');
@@ -119,6 +120,29 @@ describe('DenunciaService: privacidade da denúncia e histórico do cidadão', (
     expect(legacy.data[0].imagens).toEqual(['data:image/png;base64,LEGADO']);
   });
 
+  it('aceita URLs de imagens e normaliza URL legada sem criptografia', async () => {
+    const imageUrl = 'https://cdn.example.test/fotos/ocorrencia.jpg';
+    await new DenunciaService().createDenuncia({
+      ...base,
+      identificacao: true,
+      imagens: [imageUrl],
+    }, { id: 1, name: 'Denunciante', email: 'denunciante@sos.com' });
+
+    expect(JSON.parse(decrypt(gravado().imagens))).toEqual([imageUrl]);
+
+    buscarPorId.mockResolvedValue({
+      id: 24,
+      identificacao: true,
+      userId: 1,
+      nomeDenunciante: encrypt('Denunciante'),
+      descricaoOcorrencia: encrypt('Descrição'),
+      imagens: imageUrl,
+    } as any);
+    const legacy = await new DenunciaService().getDenunciaById(24, { id: 1, role: 'DENUNCIANTE' });
+
+    expect(legacy?.imagens).toEqual([imageUrl]);
+  });
+
   it('não devolve ciphertext adulterado em nome ou descrição', async () => {
     listar.mockResolvedValue([{
       id: 23,
@@ -202,5 +226,31 @@ describe('DenunciaService: privacidade da denúncia e histórico do cidadão', (
 
     await expect(new DenunciaService().updateDenuncia(20, { situacao: 'Finalizada' }))
       .rejects.toMatchObject({ code: 'STATE_TRANSITION_INVALID' });
+  });
+
+  it('atualiza e audita prioridade sem alterar a situação', async () => {
+    buscarPorId.mockResolvedValue({ id: 20, situacao: 'Em Andamento', prioritaria: false } as any);
+    atualizar.mockResolvedValue({ id: 20, situacao: 'Em Andamento', prioritaria: true } as any);
+    const audit = jest.spyOn(AuditService.prototype, 'record').mockResolvedValue();
+
+    await new DenunciaService().updateDenuncia(
+      20,
+      { prioritaria: true },
+      { id: 5, role: 'GESTOR' },
+    );
+
+    expect(atualizar).toHaveBeenCalledWith(20, { prioritaria: true });
+    expect(audit).toHaveBeenCalledWith(expect.objectContaining({
+      action: 'UPDATE_PRIORITY',
+      previousValue: 'false',
+      newValue: 'true',
+    }));
+  });
+
+  it('rejeita prioridade que não seja booleana', async () => {
+    buscarPorId.mockResolvedValue({ id: 20, situacao: 'Em Andamento', prioritaria: false } as any);
+
+    await expect(new DenunciaService().updateDenuncia(20, { prioritaria: 'true' }))
+      .rejects.toMatchObject({ code: 'VALIDATION_ERROR' });
   });
 });

@@ -30,6 +30,7 @@ export default function DenunciasRecentesPage() {
         dataOcorrencia: d.dataOcorrencia,
         protocolo: d.protocolo,
         situacao: d.situacao,
+        prioritaria: d.prioritaria,
         imagens: d.imagens,
       }));
       setData(converted);

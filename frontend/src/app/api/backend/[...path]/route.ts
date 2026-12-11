@@ -13,6 +13,8 @@ const forwardedRequestHeaders = [
 ];
 const hopByHopHeaders = new Set([
   "connection",
+  "content-encoding",
+  "content-length",
   "keep-alive",
   "proxy-authenticate",
   "proxy-authorization",
@@ -49,7 +51,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
 
     const responseHeaders = new Headers();
     upstream.headers.forEach((value, name) => {
-      if (name !== "set-cookie" && !hopByHopHeaders.has(name)) {
+      if (name !== "set-cookie" && !hopByHopHeaders.has(name.toLowerCase())) {
         responseHeaders.set(name, value);
       }
     });

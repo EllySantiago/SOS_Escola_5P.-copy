@@ -1,12 +1,7 @@
 const API_BASE_PATH = '/api/backend';
 
 export interface ApiResponse<T> {
-  success: boolean;
-  data?: T;
-  error?: string;
-}
-
-export interface PaginatedResponse<T> {
+  success: boolean;dResponse<T> {
   data: T[];
   meta?: {
     total: number;
